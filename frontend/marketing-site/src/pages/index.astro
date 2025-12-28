@@ -1,0 +1,209 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/Hero.astro';
+import FeatureCard from '../components/FeatureCard.astro';
+---
+
+<Layout title="My Story - Transform Raw Content into Daily Clips">
+  <Hero 
+    headline="From Raw Content to <span class='text-primary'>Daily Clips</span>"
+    subheadline="Automatically transform your business's raw videos and audio into polished, engaging clips ready for social media. No editing skills required."
+    ctaText="Get Started"
+    ctaLink="/contact"
+  />
+
+  <section class="section">
+    <div class="container">
+      <div class="text-center">
+        <h2>End-to-End Content Processing</h2>
+        <p class="lead">Upload your raw content once, and we'll handle the rest. Our AI-powered system processes, plans, enhances, and creates polished clips automatically.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section how-it-works">
+    <div class="container">
+      <h2 class="text-center">How It Works</h2>
+      <div class="workflow">
+        <div class="workflow-step">
+          <div class="step-number">1</div>
+          <h3>Upload Raw Content</h3>
+          <p>Upload your videos, audio files, or zip archives. We support multiple formats and handle large files.</p>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+          <div class="step-number">2</div>
+          <h3>AI Processing</h3>
+          <p>Our system indexes and analyzes your content, understanding context and identifying key moments.</p>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+          <div class="step-number">3</div>
+          <h3>Smart Planning</h3>
+          <p>AI generates custom video plans based on your business needs, target audience, and goals.</p>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+          <div class="step-number">4</div>
+          <h3>Auto Editing</h3>
+          <p>Clips are automatically created, enhanced, and polished with professional transitions and effects.</p>
+        </div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step">
+          <div class="step-number">5</div>
+          <h3>Daily Delivery</h3>
+          <p>Receive polished clips daily via email, ready to share on your social media platforms.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section benefits">
+    <div class="container">
+      <h2 class="text-center">Why Small Businesses Love My Story</h2>
+      <div class="grid grid-3">
+        <FeatureCard
+          title="Save Time"
+          description="No more hours spent editing videos. Focus on running your business while we handle content creation."
+          icon="⏱️"
+        />
+        <FeatureCard
+          title="Professional Quality"
+          description="Get polished, professional clips that look great on all platforms without hiring a video editor."
+          icon="✨"
+        />
+        <FeatureCard
+          title="Consistent Content"
+          description="Never run out of content ideas. We generate fresh clips daily based on your existing material."
+          icon="📅"
+        />
+        <FeatureCard
+          title="AI-Powered"
+          description="Leverage advanced AI to understand your business and create content that resonates with your audience."
+          icon="🤖"
+        />
+        <FeatureCard
+          title="Easy to Use"
+          description="Simple upload process. No technical skills required. Just upload and receive your clips."
+          icon="🎯"
+        />
+        <FeatureCard
+          title="Cost Effective"
+          description="Affordable solution that replaces expensive video editing services and software subscriptions."
+          icon="💰"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="container text-center">
+      <h2>Ready to Transform Your Content?</h2>
+      <p class="lead">Start creating professional clips from your raw content today.</p>
+      <a href="/contact" class="btn btn-large">Get Started Now</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .lead {
+    font-size: 1.25rem;
+    color: var(--color-gray-600);
+    max-width: 800px;
+    margin: 0 auto var(--spacing-lg);
+  }
+
+  .how-it-works {
+    background-color: var(--color-gray-100);
+  }
+
+  .workflow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-xl);
+  }
+
+  .workflow-step {
+    flex: 1;
+    min-width: 180px;
+    max-width: 220px;
+    text-align: center;
+    padding: var(--spacing-lg);
+    background-color: var(--color-white);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  .step-number {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 auto var(--spacing-md);
+  }
+
+  .workflow-step h3 {
+    font-size: 1.25rem;
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .workflow-step p {
+    font-size: 0.9rem;
+    color: var(--color-gray-600);
+    margin: 0;
+  }
+
+  .workflow-arrow {
+    font-size: 2rem;
+    color: var(--color-primary);
+    font-weight: bold;
+  }
+
+  .benefits {
+    background-color: var(--color-white);
+  }
+
+  .cta-section {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+    color: var(--color-white);
+  }
+
+  .cta-section h2,
+  .cta-section p {
+    color: var(--color-white);
+  }
+
+  .cta-section .btn {
+    background-color: var(--color-white);
+    color: var(--color-primary);
+  }
+
+  .cta-section .btn:hover {
+    background-color: var(--color-gray-100);
+  }
+
+  @media (max-width: 768px) {
+    .workflow {
+      flex-direction: column;
+    }
+
+    .workflow-arrow {
+      transform: rotate(90deg);
+    }
+
+    .workflow-step {
+      max-width: 100%;
+    }
+  }
+</style>
+
+

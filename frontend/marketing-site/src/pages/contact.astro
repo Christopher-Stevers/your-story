@@ -1,0 +1,166 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContactForm from '../components/ContactForm.astro';
+---
+
+<Layout title="Contact Us - My Story" description="Get in touch to start transforming your raw content into daily polished clips.">
+  <section class="section hero-section">
+    <div class="container text-center">
+      <h1>Get Started Today</h1>
+      <p class="lead">Ready to transform your content? Fill out the form below and we'll get back to you soon.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="contact-layout">
+        <div class="contact-info">
+          <h2>Let's Talk</h2>
+          <p>We're here to help you understand how My Story can transform your content creation process. Whether you have questions about features, pricing, or how it works, we're ready to assist.</p>
+          
+          <div class="info-item">
+            <h3>📧 Email</h3>
+            <p>hello@mystory.com</p>
+          </div>
+          
+          <div class="info-item">
+            <h3>💬 Support</h3>
+            <p>Available Monday - Friday, 9 AM - 5 PM EST</p>
+          </div>
+          
+          <div class="info-item">
+            <h3>⚡ Response Time</h3>
+            <p>We typically respond within 24 hours</p>
+          </div>
+        </div>
+        
+        <div class="contact-form-wrapper">
+          <h2>Send Us a Message</h2>
+          <ContactForm />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section next-steps">
+    <div class="container">
+      <h2 class="text-center">What Happens Next?</h2>
+      <div class="steps-grid">
+        <div class="step">
+          <div class="step-icon">1</div>
+          <h3>Submit Your Request</h3>
+          <p>Fill out the contact form with your business details and requirements.</p>
+        </div>
+        <div class="step">
+          <div class="step-icon">2</div>
+          <h3>We'll Review</h3>
+          <p>Our team will review your information and prepare a customized solution.</p>
+        </div>
+        <div class="step">
+          <div class="step-icon">3</div>
+          <h3>Get Started</h3>
+          <p>We'll contact you to discuss your needs and help you get started.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero-section {
+    background: linear-gradient(135deg, var(--color-primary-lightest) 0%, var(--color-white) 100%);
+    padding: var(--spacing-2xl) 0;
+  }
+
+  .contact-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: var(--spacing-2xl);
+    margin-top: var(--spacing-xl);
+  }
+
+  .contact-info h2 {
+    color: var(--color-gray-900);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .contact-info > p {
+    color: var(--color-gray-700);
+    margin-bottom: var(--spacing-xl);
+    line-height: 1.6;
+  }
+
+  .info-item {
+    margin-bottom: var(--spacing-lg);
+    padding: var(--spacing-md);
+    background-color: var(--color-gray-100);
+    border-radius: 0.5rem;
+  }
+
+  .info-item h3 {
+    font-size: 1.125rem;
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .info-item p {
+    color: var(--color-gray-700);
+    margin: 0;
+  }
+
+  .contact-form-wrapper h2 {
+    color: var(--color-gray-900);
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .next-steps {
+    background-color: var(--color-gray-100);
+  }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--spacing-xl);
+    margin-top: var(--spacing-xl);
+  }
+
+  .step {
+    text-align: center;
+    padding: var(--spacing-lg);
+    background-color: var(--color-white);
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  .step-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 auto var(--spacing-md);
+  }
+
+  .step h3 {
+    color: var(--color-gray-900);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .step p {
+    color: var(--color-gray-600);
+    margin: 0;
+  }
+
+  @media (max-width: 968px) {
+    .contact-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+

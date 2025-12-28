@@ -1,0 +1,171 @@
+---
+import Layout from '../layouts/Layout.astro';
+import FeatureCard from '../components/FeatureCard.astro';
+---
+
+<Layout title="Features - My Story" description="Discover all the powerful features that help small businesses create professional video content automatically.">
+  <section class="section hero-section">
+    <div class="container text-center">
+      <h1>Powerful Features for Your Business</h1>
+      <p class="lead">Everything you need to transform raw content into polished daily clips</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="grid grid-2">
+        <FeatureCard
+          title="Content Indexing"
+          description="Upload and organize all your raw videos and audio files. Our system automatically indexes and processes your content, making it searchable and ready for clip creation."
+          icon="📁"
+        />
+        <FeatureCard
+          title="AI-Powered Planning"
+          description="Our intelligent planning system analyzes your business needs, target audience, and goals to automatically generate custom video plans tailored to your brand."
+          icon="🧠"
+        />
+        <FeatureCard
+          title="Video Enhancement"
+          description="Automatically improve video quality with sharpening, color correction, and optimization. Your clips will look professional and polished."
+          icon="🎨"
+        />
+        <FeatureCard
+          title="Automated Editing"
+          description="Create polished clips automatically with professional transitions, audio mixing, and effects. No manual editing required."
+          icon="✂️"
+        />
+        <FeatureCard
+          title="Daily Delivery"
+          description="Receive fresh, ready-to-share clips daily via email. Never run out of content for your social media channels."
+          icon="📧"
+        />
+        <FeatureCard
+          title="Multi-Format Support"
+          description="Upload videos, audio files, or zip archives. We support all common formats and handle large files efficiently."
+          icon="🎬"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section feature-details">
+    <div class="container">
+      <h2 class="text-center">How Each Feature Works</h2>
+      
+      <div class="feature-detail">
+        <div class="feature-detail-content">
+          <h3>Content Indexing Service</h3>
+          <p>Upload your raw content through our intuitive interface. The system processes and indexes every video and audio file, extracting metadata, identifying key moments, and organizing everything for easy access. Your content is stored securely and ready for clip generation.</p>
+          <ul>
+            <li>Support for multiple video and audio formats</li>
+            <li>Automatic metadata extraction</li>
+            <li>Secure cloud storage</li>
+            <li>Fast search and retrieval</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature-detail">
+        <div class="feature-detail-content">
+          <h3>AI-Powered Content Planning</h3>
+          <p>Our planning service uses advanced AI to understand your business context and create detailed video plans. Simply provide your business description, target audience, and goals. The system generates comprehensive plans with specific clip requirements and editing instructions.</p>
+          <ul>
+            <li>Business-specific content planning</li>
+            <li>Target audience analysis</li>
+            <li>Automated plan generation</li>
+            <li>Scheduled daily planning</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature-detail">
+        <div class="feature-detail-content">
+          <h3>Video Enhancement & Sharpening</h3>
+          <p>Every clip is automatically enhanced for quality. Our sharpening service improves video clarity, adjusts colors, and optimizes files for different platforms. Your content will look professional and polished without manual editing.</p>
+          <ul>
+            <li>Automatic quality improvement</li>
+            <li>Color correction and grading</li>
+            <li>Platform-specific optimization</li>
+            <li>Batch processing support</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature-detail">
+        <div class="feature-detail-content">
+          <h3>Automated Video Editing</h3>
+          <p>The video editing service executes your plans automatically. It combines clips, adds transitions, mixes audio, and creates polished final videos. Natural language instructions are converted into precise editing operations.</p>
+          <ul>
+            <li>Intelligent clip selection</li>
+            <li>Professional transitions</li>
+            <li>Audio mixing and enhancement</li>
+            <li>Natural language processing</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="container text-center">
+      <h2>Ready to Experience These Features?</h2>
+      <p class="lead">Get started today and see how easy content creation can be.</p>
+      <a href="/contact" class="btn btn-large">Contact Us</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero-section {
+    background: linear-gradient(135deg, var(--color-primary-lightest) 0%, var(--color-white) 100%);
+    padding: var(--spacing-2xl) 0;
+  }
+
+  .feature-details {
+    background-color: var(--color-gray-100);
+  }
+
+  .feature-detail {
+    margin-bottom: var(--spacing-xl);
+    background-color: var(--color-white);
+    border-radius: 0.75rem;
+    padding: var(--spacing-xl);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  .feature-detail-content h3 {
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .feature-detail-content ul {
+    margin-top: var(--spacing-md);
+    padding-left: var(--spacing-lg);
+    color: var(--color-gray-700);
+  }
+
+  .feature-detail-content li {
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .cta-section {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+    color: var(--color-white);
+  }
+
+  .cta-section h2,
+  .cta-section p {
+    color: var(--color-white);
+  }
+
+  .cta-section .btn {
+    background-color: var(--color-white);
+    color: var(--color-primary);
+  }
+
+  .cta-section .btn:hover {
+    background-color: var(--color-gray-100);
+  }
+</style>
+
+

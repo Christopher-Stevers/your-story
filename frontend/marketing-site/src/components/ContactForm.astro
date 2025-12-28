@@ -1,0 +1,119 @@
+---
+---
+
+<form class="contact-form" id="contactForm">
+  <div class="form-group">
+    <label for="businessName">Business Name *</label>
+    <input type="text" id="businessName" name="businessName" required />
+  </div>
+  
+  <div class="form-group">
+    <label for="email">Email *</label>
+    <input type="email" id="email" name="email" required />
+  </div>
+  
+  <div class="form-group">
+    <label for="businessType">Business Type</label>
+    <select id="businessType" name="businessType">
+      <option value="">Select a type...</option>
+      <option value="retail">Retail</option>
+      <option value="food-service">Food Service</option>
+      <option value="professional-services">Professional Services</option>
+      <option value="healthcare">Healthcare</option>
+      <option value="fitness">Fitness & Wellness</option>
+      <option value="education">Education</option>
+      <option value="other">Other</option>
+    </select>
+  </div>
+  
+  <div class="form-group">
+    <label for="message">Message / Requirements *</label>
+    <textarea id="message" name="message" rows="5" required></textarea>
+  </div>
+  
+  <button type="submit" class="btn btn-large">Send Message</button>
+  
+  <div class="form-message" id="formMessage"></div>
+</form>
+
+<script>
+  const form = document.getElementById('contactForm');
+  const formMessage = document.getElementById('formMessage');
+  
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData);
+    
+    // For now, just show a success message
+    // In production, this would send to a backend API
+    formMessage.textContent = 'Thank you for your message! We\'ll get back to you soon.';
+    formMessage.className = 'form-message success';
+    form.reset();
+    
+    // Clear message after 5 seconds
+    setTimeout(() => {
+      formMessage.textContent = '';
+      formMessage.className = 'form-message';
+    }, 5000);
+  });
+</script>
+
+<style>
+  .contact-form {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .form-group {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: var(--spacing-xs);
+    font-weight: 600;
+    color: var(--color-gray-900);
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: var(--spacing-sm);
+    border: 1px solid var(--color-gray-300);
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-family: var(--font-sans);
+    transition: border-color var(--transition-fast);
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+  }
+
+  .form-group textarea {
+    resize: vertical;
+  }
+
+  .form-message {
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-sm);
+    border-radius: 0.5rem;
+    text-align: center;
+    font-weight: 500;
+  }
+
+  .form-message.success {
+    background-color: var(--color-primary-lightest);
+    color: var(--color-primary-dark);
+    border: 1px solid var(--color-primary);
+  }
+</style>
+
+

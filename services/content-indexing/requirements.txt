@@ -1,0 +1,23 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.20
+psycopg2-binary==2.9.9
+confluent-kafka==2.3.0
+python-dotenv==1.2.1
+pytest==7.4.3
+pytest-asyncio==0.21.1
+
+# Video processing
+scenedetect>=0.6.2
+opencv-python>=4.8.0
+ffmpeg-python>=0.2.0
+pillow>=10.0.0
+
+# Object detection
+ultralytics>=8.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+
+# LLM
+openai>=1.0.0
+

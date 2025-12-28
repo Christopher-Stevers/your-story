@@ -9,9 +9,10 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./init-conduktor-db.sql:/docker-entrypoint-initdb.d/init-conduktor-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
@@ -19,6 +20,39 @@ services:
       retries: 5
     networks:
       - content-indexing-network
+
+  # Helper service to create Conduktor database and configure cluster (runs once after postgres is healthy)
+  postgres-init:
+    image: postgres:15-alpine
+    container_name: content-indexing-postgres-init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    command: >
+      sh -c "
+        until pg_isready -h postgres -p 5432; do sleep 1; done;
+        psql -h postgres -U postgres -tc 'SELECT 1 FROM pg_database WHERE datname = ''conduktor''' | grep -q 1 || psql -h postgres -U postgres -c 'CREATE DATABASE conduktor';
+        echo 'Conduktor database ready';
+        # Wait a bit for Conduktor to initialize, then configure the cluster
+        sleep 5;
+        # Update the default 'admin' cluster to use the correct Kafka bootstrap servers
+        psql -h postgres -U postgres -d conduktor -c \"
+          UPDATE cdk_admin.shared_clusters 
+          SET bootstrap_servers = 'kafka:29092', 
+              zookeeper_server = 'zookeeper:2181',
+              updated_at = NOW()
+          WHERE name = 'admin' AND bootstrap_servers != 'kafka:29092';
+        \" 2>/dev/null || echo 'Cluster will be configured after Conduktor initializes';
+        echo 'Postgres initialization complete';
+      "
+    networks:
+      - content-indexing-network
+    restart: "no"
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
@@ -39,10 +73,22 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # Configure listeners for both internal (Docker network) and external (host) access
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    command: >
+      bash -c "
+        /etc/confluent/docker/run &
+        sleep 10
+        kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic video-indexing-jobs --partitions 1 --replication-factor 1
+        wait -n
+      "
     healthcheck:
       test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092"]
       interval: 10s
@@ -50,6 +96,79 @@ services:
       retries: 5
     networks:
       - content-indexing-network
+
+  conduktor:
+    image: conduktor/conduktor-platform:latest
+    container_name: content-indexing-conduktor
+    depends_on:
+      kafka:
+        condition: service_healthy
+      zookeeper:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"  # Web UI - access at http://localhost:8080
+    environment:
+      # Database configuration (using existing Postgres)
+      CDK_DATABASE_TYPE: POSTGRES
+      CDK_DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/conduktor"
+      # Admin credentials for first-time login
+      CDK_ADMIN_EMAIL: admin@example.com
+      CDK_ADMIN_PASSWORD: admin123
+      # Organization name
+      CDK_ORGANIZATION_NAME: "My Story"
+      # License (leave empty for trial/community, or add your license key)
+      # CDK_LICENSE: ""
+    networks:
+      - content-indexing-network
+    # Conduktor Platform needs time to initialize
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+  # Service to configure Conduktor cluster after it initializes
+  conduktor-config:
+    image: postgres:15-alpine
+    container_name: content-indexing-conduktor-config
+    depends_on:
+      conduktor:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    command: >
+      sh -c "
+        echo 'Waiting for Conduktor to create cluster...';
+        sleep 30;
+        until psql -h postgres -U postgres -d conduktor -c 'SELECT 1 FROM cdk_admin.shared_clusters WHERE name = ''admin'';' 2>/dev/null | grep -q 1; do
+          echo 'Waiting for cluster...';
+          sleep 5;
+        done;
+        echo 'Configuring Conduktor cluster with Kafka connection...';
+        psql -h postgres -U postgres -d conduktor -c \"
+          UPDATE cdk_admin.shared_clusters 
+          SET bootstrap_servers = 'kafka:29092', 
+              zookeeper_server = 'zookeeper:2181',
+              updated_at = NOW()
+          WHERE name = 'admin' AND (bootstrap_servers != 'kafka:29092' OR bootstrap_servers IS NULL);
+        \";
+        echo 'Conduktor cluster configured successfully!';
+        echo 'Bootstrap servers: kafka:29092';
+        echo 'Zookeeper: zookeeper:2181';
+      "
+    networks:
+      - content-indexing-network
+    restart: "no"
 
 volumes:
   postgres_data:

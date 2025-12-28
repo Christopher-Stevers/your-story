@@ -1,0 +1,68 @@
+---
+interface Props {
+  headline: string;
+  subheadline: string;
+  ctaText?: string;
+  ctaLink?: string;
+}
+
+const { headline, subheadline, ctaText = "Get Started", ctaLink = "/contact" } = Astro.props;
+---
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <h1 class="hero-headline">{headline}</h1>
+      <p class="hero-subheadline">{subheadline}</p>
+      <a href={ctaLink} class="btn btn-large">{ctaText}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    background: linear-gradient(135deg, var(--color-primary-lightest) 0%, var(--color-white) 100%);
+    padding: var(--spacing-2xl) 0;
+    text-align: center;
+  }
+
+  .hero-content {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .hero-headline {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: var(--color-gray-900);
+    margin-bottom: var(--spacing-md);
+    line-height: 1.1;
+  }
+
+  .hero-headline .text-primary {
+    color: var(--color-primary);
+  }
+
+  .hero-subheadline {
+    font-size: 1.25rem;
+    color: var(--color-gray-700);
+    margin-bottom: var(--spacing-xl);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 768px) {
+    .hero {
+      padding: var(--spacing-xl) 0;
+    }
+
+    .hero-headline {
+      font-size: 2.5rem;
+    }
+
+    .hero-subheadline {
+      font-size: 1.125rem;
+    }
+  }
+</style>
+
+

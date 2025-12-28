@@ -1,3 +1,4 @@
+# Shared dependencies for all services
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
 httpx==0.25.2
@@ -5,6 +6,14 @@ pyyaml==6.0.3
 pytest==7.4.3
 pytest-asyncio==0.21.1
 python-multipart==0.0.20
-openai==1.12.0
 python-dotenv==1.2.1
+
+# Database (for shared/db)
+psycopg2-binary==2.9.9
+
+# Kafka (for shared/kafka)
+confluent-kafka==2.3.0
+
+# OpenAI (for video-editing service)
+openai==1.12.0
 

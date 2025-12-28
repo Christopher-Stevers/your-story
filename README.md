@@ -1,248 +1,501 @@
-# My Story Monorepo
+# My Story Monorepo - Microservices Architecture
 
-A monorepo containing multiple services, including a FastAPI server with Model Context Protocol (MCP) integration.
+A Python monorepo containing multiple microservices for video editing and content indexing, with shared packages for common functionality.
 
-## Monorepo Structure
+## Architecture
 
 ```
 .
-├── video-editing/          # Video editing service
-│   ├── server.py          # FastAPI application
-│   ├── requirements.txt   # Service dependencies
-│   └── test_*.py          # Test files
-├── run.py                  # Monorepo command runner
-├── run.ps1                 # PowerShell wrapper
-├── run.sh                  # Bash wrapper
-├── requirements.txt        # Root dependencies
-└── .env                    # Environment variables (root level)
+├── frontend/                  # Frontend applications
+│   └── marketing-site/       # Astro marketing website
+├── shared/                    # Shared packages
+│   ├── utils/                # Common utilities (env loading, paths)
+│   ├── db/                   # Database connection & models
+│   └── kafka/                # Kafka producer/consumer utilities
+├── services/                  # Microservices
+│   ├── video-editing/        # Video editing service (port 5000)
+│   ├── content-indexing/     # Content indexing service (port 5001)
+│   ├── content-sharpening/   # Video enhancement service (port 5002)
+│   ├── content-planning/     # Video planning service (port 5003)
+│   └── execute_create_clip/  # Video creation orchestration (port 5004)
+├── docker-compose.yml        # Infrastructure (Postgres, Kafka)
+├── run_all.py                # Root orchestrator to start all services
+└── requirements.txt          # Root dependencies
 ```
 
-## Quick Start with Monorepo Runner
+## Services Overview
 
-The monorepo includes a command runner (`run.py`) that makes it easy to manage services from the root directory.
+### Video Editing Service (Port 5000)
+**Purpose:** Natural language video editing using GPT-4 and MCP tools.
 
-### List Available Services
+**Usage:**
+- Upload files and describe edits in natural language
+- Endpoint: `POST /handle-chat-request` with files and text prompt
+- Example: "Combine these two videos with a fade transition"
 
-```powershell
-python run.py list
-```
+**Key Features:**
+- GPT-4 integration for understanding natural language commands
+- MCP (Model Context Protocol) tools for video operations
+- Supports video combining, audio modifications, transitions
 
-### Run Commands
+---
 
-**Start a service:**
-```powershell
-python run.py start video-editing
-python run.py server video-editing --port 5000
-```
+### Content Indexing Service (Port 5001)
+**Purpose:** Upload, convert, and index video/audio/image files.
 
-**Run tests:**
-```powershell
-python run.py test video-editing
-python run.py test video-editing -v --tb=short
-python run.py test all  # Run tests in all services
-```
+**Usage:**
+- Upload files via `POST /upload` or web UI at `http://localhost:5001/`
+- Files are converted to standard formats (MP4, WebP)
+- Metadata extracted and stored in PostgreSQL
+- Processing jobs sent to Kafka for async indexing
 
-**Install dependencies:**
-```powershell
-python run.py install video-editing
-python run.py install all  # Install for all services
-```
+**Key Features:**
+- Multi-format support (video, audio, images, ZIP archives)
+- Automatic format conversion
+- Metadata extraction (duration, resolution, etc.)
+- Kafka-based async processing
 
-**Using PowerShell wrapper:**
-```powershell
-.\run.ps1 start video-editing
-.\run.ps1 test video-editing
-```
+---
 
-**Using Bash (Linux/macOS):**
-```bash
-./run.sh start video-editing
-./run.sh test video-editing
-```
+### Content Sharpening Service (Port 5002)
+**Purpose:** AI-powered video enhancement and quality improvement.
 
-## Individual Service: FastAPI Server with MCP Integration
+**Usage:**
+- Upload video via `POST /enhance`
+- Returns enhanced video with improved quality
+- Uses AI models (GFPGAN, RealESRGAN) for upscaling and enhancement
 
-A FastAPI server with Model Context Protocol (MCP) integration, optimized for development with `uv` and `uvicorn`.
+**Key Features:**
+- Face restoration and enhancement
+- Video upscaling
+- Quality improvement while maintaining realism
+- Background job processing
 
-## Prerequisites
+---
 
-- Python 3.11+
-- [uv](https://github.com/astral-sh/uv) - Fast Python package installer
+### Content Planning Service (Port 5003)
+**Purpose:** Generate video plans for businesses using LLM.
 
-### Install uv
+**Usage:**
+- Create business: `POST /businesses?user_id=<id>`
+- Generate plan: `POST /plans/generate?user_id=<id>` with `business_id`
+- Get plans: `GET /plans?user_id=<id>`
 
-**Windows (PowerShell):**
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
+**Key Features:**
+- Business profile management
+- LLM-generated video plans based on business descriptions
+- Automated cron-based planning (runs daily at 2 AM)
+- Plan approval workflow
 
-**macOS/Linux:**
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+---
+
+### Execute Create Clip Service (Port 5004)
+**Purpose:** End-to-end video creation orchestration from prompts.
+
+**Usage:**
+- Submit request: `POST /api/create-clip` with business info and email
+- Check status: `GET /api/status/{job_id}`
+- Web UI available at `http://localhost:5004/`
+
+**Key Features:**
+- Orchestrates content-planning and video-editing services
+- Converts plans to natural language prompts
+- Executes video creation workflow
+- Sends completed videos via email
+- Job status tracking
+
+---
 
 ## Quick Start
 
 ### 1. Install Dependencies
 
-```powershell
-uv pip install -r requirements.txt
-```
-
-### 2. Run the Server (Development Mode)
-
-**Option A: Using uv run (Recommended)**
-```powershell
-uv run uvicorn server:app --host 0.0.0.0 --port 5000 --reload
-```
-
-**Option B: Direct Python execution**
-```powershell
-uv run python server.py
-```
-
-**Option C: Using virtual environment**
-```powershell
-.\venv\Scripts\Activate.ps1
-uvicorn server:app --host 0.0.0.0 --port 5000 --reload
-```
-
-The `--reload` flag enables automatic reloading when code changes are detected.
-
-## Development Workflow
-
-### Start Development Server
+**One command to install all dependencies (root + all services):**
 
 ```powershell
-# Start with auto-reload (watch mode)
-uv run uvicorn server:app --host 0.0.0.0 --port 5000 --reload
+pip install -r requirements.txt -r services/video-editing/requirements.txt -r services/content-indexing/requirements.txt -r services/content-planning/requirements.txt -r services/content-sharpening/requirements.txt -r services/execute_create_clip/requirements.txt
 ```
 
-The server will:
-- Start on `http://localhost:5000`
-- Automatically reload when you modify Python files
-- Connect to MCP server at `http://localhost:8005` on startup
-
-### Available Endpoints
-
-- `GET /` - Main endpoint
-- `GET /health` - Health check endpoint
-- `GET /docs` - Interactive API documentation (Swagger UI)
-- `GET /redoc` - Alternative API documentation
-
-### Testing the Server
+**Or install individually:**
 
 ```powershell
-# Health check
-Invoke-WebRequest -Uri http://localhost:5000/health -UseBasicParsing
+# Install root dependencies
+pip install -r requirements.txt
 
-# Main endpoint
-Invoke-WebRequest -Uri http://localhost:5000/ -UseBasicParsing
-
-# Using curl (if available)
-curl http://localhost:5000/health
+# Install service-specific dependencies
+pip install -r services/video-editing/requirements.txt
+pip install -r services/content-indexing/requirements.txt
+pip install -r services/content-planning/requirements.txt
+pip install -r services/content-sharpening/requirements.txt
+pip install -r services/execute_create_clip/requirements.txt
 ```
 
-## Project Structure
+### 2. Start Infrastructure
 
+```powershell
+# Start Postgres and Kafka
+docker-compose up -d
+
+# Verify services are running
+docker-compose ps
 ```
-.
-├── server.py          # FastAPI application with MCP integration
-├── requirements.txt   # Python dependencies
-├── README.md         # This file
-└── venv/             # Virtual environment (created by uv)
+
+### 3. Configure Environment
+
+Create a `.env` file in the root directory with the following environment variables:
+
+```env
+# ============================================
+# Database Configuration (Required)
+# ============================================
+# PostgreSQL connection settings
+# These must match your docker-compose.yml or actual database configuration
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=content_indexing
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+
+# ============================================
+# Kafka Configuration (Required)
+# ============================================
+# Kafka broker connection
+# Must match your docker-compose.yml or actual Kafka broker address
+KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+
+# Kafka topic for video indexing jobs
+KAFKA_INDEXING_TOPIC=video-indexing-jobs
+
+# Consumer group ID for Kafka consumers
+KAFKA_GROUP_ID=content-indexing-consumer
+
+# ============================================
+# OpenAI Configuration (Required for video-editing service)
+# ============================================
+# OpenAI API key for GPT-4 integration
+# Get your API key from: https://platform.openai.com/api-keys
+OPENAI_API_KEY=your-api-key-here
+
+# ============================================
+# MCP Configuration (Optional for video-editing service)
+# ============================================
+# Model Context Protocol server URL
+# Only needed if using MCP tools with video-editing service
+# Default: http://localhost:8005
+MCP_URL=http://localhost:8005
 ```
 
-## MCP Server Integration
+#### Environment Variable Reference
 
-The server automatically connects to an MCP server at `http://localhost:8005` on startup. The MCP client is available in your routes via `app.state.mcp_client`.
+**Database Variables** (used by `shared/db`):
+- `POSTGRES_HOST` - Database host (default: `localhost`)
+- `POSTGRES_PORT` - Database port (default: `5432`)
+- `POSTGRES_DB` - Database name (default: `content_indexing`)
+- `POSTGRES_USER` - Database user (default: `postgres`)
+- `POSTGRES_PASSWORD` - Database password (default: `postgres`)
 
-### Example Usage
+**Kafka Variables** (used by `shared/kafka`):
+- `KAFKA_BOOTSTRAP_SERVERS` - Kafka broker addresses (default: `localhost:9092`)
+- `KAFKA_INDEXING_TOPIC` - Topic name for indexing jobs (default: `video-indexing-jobs`)
+- `KAFKA_GROUP_ID` - Consumer group ID (default: `content-indexing-consumer`)
+
+**OpenAI Variables** (used by `services/video-editing`):
+- `OPENAI_API_KEY` - **REQUIRED** - Your OpenAI API key for GPT-4 integration
+
+**MCP Variables** (used by `services/video-editing`):
+- `MCP_URL` - Model Context Protocol server URL (default: `http://localhost:8005`)
+
+> **Note:** All environment variables are loaded from the root `.env` file automatically. If a variable is not set, the default value (if any) will be used. The `OPENAI_API_KEY` is required for the video-editing service to function.
+
+### 4. Run All Services
+
+```powershell
+# Start all microservices with a single command
+python run_all.py
+```
+
+This will start:
+- Video Editing Service on http://localhost:5000
+- Content Indexing Service on http://localhost:5001
+- Content Sharpening Service on http://localhost:5002
+- Content Planning Service on http://localhost:5003
+- Execute Create Clip Service on http://localhost:5004
+
+### 5. Run Individual Services
+
+```powershell
+# Start only video-editing service
+python run_all.py --service video-editing
+
+# Start only content-indexing service
+python run_all.py --service content-indexing
+
+# Start only content-planning service
+python run_all.py --service content-planning
+
+# Start only content-sharpening service
+python run_all.py --service content-sharpening
+
+# Start only execute-create-clip service
+python run_all.py --service execute-create-clip
+
+# Start with custom port
+python run_all.py --service video-editing --port 5002
+```
+
+## Running Tests
+
+### Run Tests from Service Root
+
+Each service has its own test suite that can be run from the service directory:
+
+```powershell
+# Video Editing Service
+cd services/video-editing
+pytest
+
+# Content Indexing Service
+cd services/content-indexing
+pytest
+```
+
+### Run Tests from Root
+
+```powershell
+# Run all tests
+pytest
+
+# Run specific service tests
+pytest services/video-editing/tests
+pytest services/content-indexing/tests
+```
+
+## Services
+
+### Video Editing Service
+
+**Port:** 5000  
+**Endpoints:**
+- `GET /` - Home endpoint
+- `GET /health` - Health check
+- `POST /handle-chat-request` - Handle chat requests with file uploads
+- `GET /docs` - Swagger UI documentation
+
+**Features:**
+- OpenAI GPT integration
+- MCP (Model Context Protocol) tool integration
+- File upload and processing
+
+### Content Indexing Service
+
+**Port:** 5001  
+**Endpoints:**
+- `GET /` - Home endpoint
+- `GET /health` - Health check
+- `POST /upload` - Upload video/audio for indexing
+- `GET /clips` - Get indexed video clips
+
+**Features:**
+- Video/audio upload and processing
+- Kafka-based job queue
+- PostgreSQL storage
+
+**Consumer Worker:**
+
+The content-indexing service also includes a Kafka consumer worker that processes indexing jobs:
+
+```powershell
+cd services/content-indexing
+python kafka_consumer.py
+```
+
+## Marketing Site
+
+The marketing site is located in `frontend/marketing-site/` and built with Astro. It's a multi-page marketing website targeting small businesses, showcasing the end-to-end workflow from raw content to daily polished clips.
+
+### Running the Marketing Site
+
+```powershell
+cd frontend/marketing-site
+npm install
+npm run dev
+```
+
+The site will be available at `http://localhost:4321` (Astro's default port).
+
+### Building for Production
+
+```powershell
+npm run build
+```
+
+The built site will be in `dist/` directory and can be deployed to any static hosting service.
+
+### Pages
+
+- **Home** (`/`) - Hero section, value proposition, how it works, and key benefits
+- **Features** (`/features`) - Detailed feature descriptions
+- **Pricing** (`/pricing`) - Pricing tiers and feature comparison
+- **Contact** (`/contact`) - Contact form and information
+
+## Shared Packages
+
+### shared/utils
+
+Common utilities for environment variable loading and path resolution.
+
+**Usage:**
+```python
+from shared.utils import load_env, get_root_dir
+
+# Load environment variables from root .env
+load_env()
+
+# Get root directory
+root = get_root_dir()
+env_path = root / '.env'
+```
+
+### shared/db
+
+Database connection and models for PostgreSQL.
+
+**Usage:**
+```python
+from shared.db import get_db_connection, init_db, save_video_clip
+
+# Initialize database schema
+init_db()
+
+# Get database connection
+conn = get_db_connection()
+cursor = conn.cursor()
+cursor.execute("SELECT * FROM videos")
+conn.close()
+
+# Save video clip
+clip_data = {
+    "clip_id": "uuid",
+    "video_id": "uuid",
+    "user_id": "uuid",
+    "storage_path": "/path/to/clip.mp4",
+    "start_time_ms": 0,
+    "end_time_ms": 5000,
+    "description": "A video clip"
+}
+save_video_clip(clip_data)
+```
+
+**Environment Variables:**
+- `POSTGRES_HOST` (default: localhost)
+- `POSTGRES_PORT` (default: 5432)
+- `POSTGRES_DB` (default: content_indexing)
+- `POSTGRES_USER` (default: postgres)
+- `POSTGRES_PASSWORD` (default: postgres)
+
+### shared/kafka
+
+Kafka producer and consumer utilities.
+
+**Usage - Producer:**
+```python
+from shared.kafka import get_producer, send_message, send_indexing_job
+
+# Get producer
+producer = get_producer("my-service-producer")
+
+# Send generic message
+send_message(
+    producer,
+    "my-topic",
+    {"message": "data"},
+    key="message-key"
+)
+producer.flush()
+
+# Send indexing job (convenience function)
+send_indexing_job(
+    message_id="msg-123",
+    file_path="/path/to/video.mp4",
+    upload_start_time=1234567890.0,
+    upload_sent_time=1234567891.0,
+    user_id="user-456"
+)
+```
+
+**Usage - Consumer:**
+```python
+from shared.kafka import get_consumer, run_consumer
+
+def process_message(message_data: dict) -> bool:
+    """Process a message"""
+    print(f"Processing: {message_data}")
+    return True
+
+# Get consumer
+consumer = get_consumer("my-topic", "my-group")
+
+# Run consumer loop
+run_consumer(consumer, process_message)
+```
+
+**Environment Variables:**
+- `KAFKA_BOOTSTRAP_SERVERS` (default: localhost:9092)
+- `KAFKA_INDEXING_TOPIC` (default: video-indexing-jobs)
+- `KAFKA_GROUP_ID` (default: content-indexing-consumer)
+
+## Adding a New Service
+
+1. Create service directory: `services/my-new-service/`
+2. Create `server.py` with FastAPI app
+3. Create `requirements.txt` with service dependencies
+4. Create `tests/` directory with test files
+5. Add service to `run_all.py` SERVICES configuration
+6. Use shared packages for common functionality:
 
 ```python
-@app.get("/mcp-test")
-async def test_mcp():
-    if app.state.mcp_client:
-        response = await app.state.mcp_client.get("/some-endpoint")
-        return {"mcp_response": response.json()}
-    return {"error": "MCP client not connected"}
+from shared.utils import load_env
+from shared.db import get_db_connection
+from shared.kafka import get_producer
 ```
 
-### Testing MCP Server Connection
+## Development
 
-```powershell
-# Test if MCP server is running
-Test-NetConnection -ComputerName localhost -Port 8005
+### Project Structure
 
-# Or using HTTP
-Invoke-WebRequest -Uri http://localhost:8005 -UseBasicParsing
-```
+- Each service is self-contained in its own directory
+- Shared packages provide common functionality
+- Tests are located in each service's `tests/` directory
+- All services use environment variables from root `.env` file
 
-## Dependencies
+### Communication Between Services
 
-- **FastAPI** - Modern web framework
-- **Uvicorn** - ASGI server with auto-reload
-- **httpx** - Async HTTP client for MCP integration
-
-## Development Tips
-
-### Hot Reload
-
-The server runs with `--reload` flag, which means:
-- Changes to `.py` files trigger automatic restart
-- No need to manually restart the server
-- Fast iteration during development
-
-### Debugging
-
-Add print statements or use a debugger. The server will show:
-- Connection status to MCP server
-- Request/response logs
-- Error traces
-
-### Virtual Environment
-
-`uv` automatically manages the virtual environment. The venv is typically created at:
-- Windows: `C:\Users\<user>\.venv` (or project-specific)
-- The `uv run` command uses this automatically
-
-## Production Deployment
-
-For production, remove the `--reload` flag and use a production ASGI server:
-
-```powershell
-uv run uvicorn server:app --host 0.0.0.0 --port 5000 --workers 4
-```
-
-Or use a process manager like `systemd`, `supervisor`, or container orchestration.
+Services can communicate via:
+- **HTTP**: Direct HTTP calls between services
+- **Kafka**: Message queue for asynchronous processing
+- **Database**: Shared PostgreSQL database
 
 ## Troubleshooting
 
-### Port Already in Use
+### Services won't start
 
-```powershell
-# Find process using port 5000
-netstat -ano | findstr :5000
+- Check that ports 5000 and 5001 are available
+- Verify dependencies are installed: `pip install -r requirements.txt`
+- Check that infrastructure is running: `docker-compose ps`
 
-# Kill the process (replace PID with actual process ID)
-taskkill /PID <PID> /F
-```
+### Database connection errors
 
-### MCP Server Not Connecting
+- Verify Postgres is running: `docker-compose ps`
+- Check environment variables in `.env` file
+- Verify database credentials match docker-compose.yml
 
-1. Ensure MCP server is running on port 8005
-2. Check firewall settings
-3. Verify the URL in `server.py` (line 6)
+### Kafka connection errors
 
-### Dependencies Not Installing
-
-```powershell
-# Clear cache and reinstall
-uv pip install --upgrade pip
-uv pip install -r requirements.txt
-```
+- Verify Kafka is running: `docker-compose ps`
+- Check `KAFKA_BOOTSTRAP_SERVERS` in `.env`
+- Ensure Kafka is healthy: `docker-compose logs kafka`
 
 ## License
 
-MIT
+[Add your license here]
 

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Video Clip</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Create Video Clip</h1>
+            <p class="subtitle">Enter your business information and video prompt to generate a custom video</p>
+        </header>
+
+        <main>
+            <form id="createClipForm" class="form">
+                <div class="form-group">
+                    <label for="businessName">Business Name <span class="required">*</span></label>
+                    <input type="text" id="businessName" name="businessName" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="businessDescription">Business Description <span class="required">*</span></label>
+                    <textarea id="businessDescription" name="businessDescription" rows="4" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="businessType">Business Type</label>
+                    <input type="text" id="businessType" name="businessType" placeholder="e.g., Restaurant, Tech Startup, etc.">
+                </div>
+
+                <div class="form-group">
+                    <label for="targetAudience">Target Audience</label>
+                    <input type="text" id="targetAudience" name="targetAudience" placeholder="e.g., Young professionals, Families, etc.">
+                </div>
+
+                <div class="form-group">
+                    <label for="videoAims">Video Prompt/Aims <span class="required">*</span></label>
+                    <textarea id="videoAims" name="videoAims" rows="4" required placeholder="Describe what you want the video to accomplish..."></textarea>
+                    <small class="help-text">This is your prompt for the video plan. Be specific about what you want the video to show and accomplish.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address <span class="required">*</span></label>
+                    <input type="email" id="email" name="email" required placeholder="your-email@example.com">
+                    <small class="help-text">The completed video will be sent to this email address.</small>
+                </div>
+
+                <button type="submit" id="submitBtn" class="submit-btn">
+                    <span class="btn-text">Create Video</span>
+                    <span class="btn-loader" style="display: none;">Processing...</span>
+                </button>
+            </form>
+
+            <div id="statusMessage" class="status-message" style="display: none;"></div>
+            <div id="jobStatus" class="job-status" style="display: none;">
+                <h3>Job Status</h3>
+                <div class="status-info">
+                    <p><strong>Job ID:</strong> <span id="jobId"></span></p>
+                    <p><strong>Status:</strong> <span id="jobStatusText"></span></p>
+                    <p><strong>Message:</strong> <span id="jobMessage"></span></p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2025 Execute Create Clip Service</p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
+

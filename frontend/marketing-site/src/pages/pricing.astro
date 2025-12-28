@@ -1,0 +1,349 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Pricing - My Story" description="Affordable pricing plans for small businesses to transform raw content into daily clips.">
+  <section class="section hero-section">
+    <div class="container text-center">
+      <h1>Simple, Transparent Pricing</h1>
+      <p class="lead">Choose the plan that works best for your business</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="pricing-grid">
+        <div class="pricing-card">
+          <div class="pricing-header">
+            <h3>Starter</h3>
+            <div class="price">
+              <span class="price-amount">$99</span>
+              <span class="price-period">/month</span>
+            </div>
+          </div>
+          <ul class="pricing-features">
+            <li>✓ Up to 10 clips per day</li>
+            <li>✓ 50GB storage</li>
+            <li>✓ Basic video enhancement</li>
+            <li>✓ Email delivery</li>
+            <li>✓ Standard support</li>
+          </ul>
+          <a href="/contact" class="btn btn-secondary">Get Started</a>
+        </div>
+
+        <div class="pricing-card featured">
+          <div class="pricing-badge">Most Popular</div>
+          <div class="pricing-header">
+            <h3>Professional</h3>
+            <div class="price">
+              <span class="price-amount">$199</span>
+              <span class="price-period">/month</span>
+            </div>
+          </div>
+          <ul class="pricing-features">
+            <li>✓ Up to 30 clips per day</li>
+            <li>✓ 200GB storage</li>
+            <li>✓ Advanced video enhancement</li>
+            <li>✓ Priority email delivery</li>
+            <li>✓ Priority support</li>
+            <li>✓ Custom branding</li>
+          </ul>
+          <a href="/contact" class="btn">Get Started</a>
+        </div>
+
+        <div class="pricing-card">
+          <div class="pricing-header">
+            <h3>Enterprise</h3>
+            <div class="price">
+              <span class="price-amount">Custom</span>
+            </div>
+          </div>
+          <ul class="pricing-features">
+            <li>✓ Unlimited clips</li>
+            <li>✓ Unlimited storage</li>
+            <li>✓ Premium video enhancement</li>
+            <li>✓ API access</li>
+            <li>✓ Dedicated support</li>
+            <li>✓ Custom integrations</li>
+            <li>✓ White-label options</li>
+          </ul>
+          <a href="/contact" class="btn btn-secondary">Contact Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section comparison-section">
+    <div class="container">
+      <h2 class="text-center">Feature Comparison</h2>
+      <div class="comparison-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Starter</th>
+              <th>Professional</th>
+              <th>Enterprise</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Daily Clips</td>
+              <td>Up to 10</td>
+              <td>Up to 30</td>
+              <td>Unlimited</td>
+            </tr>
+            <tr>
+              <td>Storage</td>
+              <td>50GB</td>
+              <td>200GB</td>
+              <td>Unlimited</td>
+            </tr>
+            <tr>
+              <td>Video Enhancement</td>
+              <td>Basic</td>
+              <td>Advanced</td>
+              <td>Premium</td>
+            </tr>
+            <tr>
+              <td>Support</td>
+              <td>Standard</td>
+              <td>Priority</td>
+              <td>Dedicated</td>
+            </tr>
+            <tr>
+              <td>API Access</td>
+              <td>—</td>
+              <td>—</td>
+              <td>✓</td>
+            </tr>
+            <tr>
+              <td>Custom Integrations</td>
+              <td>—</td>
+              <td>—</td>
+              <td>✓</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section faq-section">
+    <div class="container">
+      <h2 class="text-center">Frequently Asked Questions</h2>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h4>Can I change plans later?</h4>
+          <p>Yes, you can upgrade or downgrade your plan at any time. Changes take effect at the start of your next billing cycle.</p>
+        </div>
+        <div class="faq-item">
+          <h4>What file formats do you support?</h4>
+          <p>We support all common video formats (MP4, MOV, AVI) and audio formats (MP3, WAV). You can also upload zip archives.</p>
+        </div>
+        <div class="faq-item">
+          <h4>How long does processing take?</h4>
+          <p>Most clips are processed and delivered within a few hours. Priority plans receive faster processing times.</p>
+        </div>
+        <div class="faq-item">
+          <h4>Is there a free trial?</h4>
+          <p>Contact us to discuss a trial period for your business. We're happy to work with you to find the right solution.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="container text-center">
+      <h2>Ready to Get Started?</h2>
+      <p class="lead">Contact us today to discuss which plan is right for your business.</p>
+      <a href="/contact" class="btn btn-large">Contact Us</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero-section {
+    background: linear-gradient(135deg, var(--color-primary-lightest) 0%, var(--color-white) 100%);
+    padding: var(--spacing-2xl) 0;
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--spacing-xl);
+    margin-top: var(--spacing-xl);
+  }
+
+  .pricing-card {
+    background-color: var(--color-white);
+    border: 2px solid var(--color-gray-200);
+    border-radius: 1rem;
+    padding: var(--spacing-xl);
+    text-align: center;
+    position: relative;
+    transition: all var(--transition-base);
+  }
+
+  .pricing-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.15);
+    transform: translateY(-4px);
+  }
+
+  .pricing-card.featured {
+    border-color: var(--color-primary);
+    box-shadow: 0 4px 16px rgba(220, 38, 38, 0.2);
+  }
+
+  .pricing-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    padding: var(--spacing-xs) var(--spacing-md);
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .pricing-header h3 {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-md);
+    color: var(--color-gray-900);
+  }
+
+  .price {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .price-amount {
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--color-primary);
+  }
+
+  .price-period {
+    font-size: 1rem;
+    color: var(--color-gray-600);
+  }
+
+  .pricing-features {
+    list-style: none;
+    text-align: left;
+    margin-bottom: var(--spacing-xl);
+    min-height: 200px;
+  }
+
+  .pricing-features li {
+    padding: var(--spacing-sm) 0;
+    color: var(--color-gray-700);
+  }
+
+  .comparison-section {
+    background-color: var(--color-gray-100);
+  }
+
+  .comparison-table {
+    margin-top: var(--spacing-xl);
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: var(--color-white);
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+
+  thead {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+  }
+
+  th, td {
+    padding: var(--spacing-md);
+    text-align: left;
+  }
+
+  th {
+    font-weight: 600;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--color-gray-200);
+  }
+
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: var(--color-gray-50);
+  }
+
+  .faq-section {
+    background-color: var(--color-white);
+  }
+
+  .faq-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--spacing-lg);
+    margin-top: var(--spacing-xl);
+  }
+
+  .faq-item {
+    padding: var(--spacing-lg);
+    background-color: var(--color-gray-100);
+    border-radius: 0.75rem;
+  }
+
+  .faq-item h4 {
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .faq-item p {
+    color: var(--color-gray-700);
+    margin: 0;
+  }
+
+  .cta-section {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+    color: var(--color-white);
+  }
+
+  .cta-section h2,
+  .cta-section p {
+    color: var(--color-white);
+  }
+
+  .cta-section .btn {
+    background-color: var(--color-white);
+    color: var(--color-primary);
+  }
+
+  .cta-section .btn:hover {
+    background-color: var(--color-gray-100);
+  }
+
+  @media (max-width: 768px) {
+    .pricing-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .comparison-table {
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: var(--spacing-sm);
+    }
+  }
+</style>
+
+
