@@ -39,6 +39,7 @@ def extract_zip(zip_path: str, output_dir: Path) -> List[Path]:
     Raises:
         Exception: If extraction fails
     """
+    print(f"Extracting zip file: {zip_path}")
     zip_path_obj = Path(zip_path)
     output_dir_obj = Path(output_dir)
     
@@ -49,7 +50,7 @@ def extract_zip(zip_path: str, output_dir: Path) -> List[Path]:
     output_dir_obj.mkdir(parents=True, exist_ok=True)
     
     extracted_files = []
-    
+    print(f"Extracting zip file: {zip_path}")
     try:
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
             # Get list of all files in zip

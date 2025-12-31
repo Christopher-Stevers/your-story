@@ -49,6 +49,9 @@ def get_consumer(
     Returns:
         Consumer: Kafka consumer instance
         
+    Raises:
+        Exception: If consumer creation or subscription fails
+        
     Example:
         >>> consumer = get_consumer("my-topic", "my-group")
         >>> consumer.subscribe(["my-topic"])
@@ -56,19 +59,33 @@ def get_consumer(
     topic = topic or DEFAULT_TOPIC
     group_id = group_id or DEFAULT_GROUP_ID
     
-    consumer = Consumer({
-        'bootstrap.servers': KAFKA_BOOTSTRAP_SERVERS,
-        'group.id': group_id,
-        'auto.offset.reset': auto_offset_reset,
-        'enable.auto.commit': enable_auto_commit
-    })
-    consumer.subscribe([topic])
-    return consumer
+    try:
+        print(f"Creating Kafka consumer for topic '{topic}' with group '{group_id}'...", flush=True)
+        print(f"Bootstrap servers: {KAFKA_BOOTSTRAP_SERVERS}", flush=True)
+        
+        consumer = Consumer({
+            'bootstrap.servers': KAFKA_BOOTSTRAP_SERVERS,
+            'group.id': group_id,
+            'auto.offset.reset': auto_offset_reset,
+            'enable.auto.commit': enable_auto_commit,
+            # Add timeout to prevent hanging
+            'session.timeout.ms': 10000,
+            'request.timeout.ms': 5000,
+            "max.poll.interval.ms": 600000,
+        })
+        
+        consumer.subscribe([topic])
+        print(f"Successfully subscribed to topic '{topic}'", flush=True)
+        return consumer
+    except Exception as e:
+        print(f"Failed to create Kafka consumer: {e}", flush=True)
+        raise
 
 def run_consumer(
     consumer: Consumer,
     process_message_fn: Callable[[dict], bool],
-    timeout: float = 1.0
+    timeout: float = 1.0,
+    stop_flag: Optional[Callable[[], bool]] = None
 ) -> None:
     """
     Run a Kafka consumer loop.
@@ -81,6 +98,7 @@ def run_consumer(
         process_message_fn: Callback function that processes messages.
                            Should accept a dict and return bool (success/failure)
         timeout: Poll timeout in seconds (default: 1.0)
+        stop_flag: Optional callable that returns True when consumer should stop (default: None)
     
     Example:
         >>> def process(msg_data):
@@ -105,7 +123,28 @@ def run_consumer(
     
     try:
         while True:
-            msg = consumer.poll(timeout=timeout)
+            # Check stop flag if provided
+            if stop_flag and stop_flag():
+                print("Stop flag set, shutting down consumer...", flush=True)
+                break
+            
+            try:
+                msg = consumer.poll(timeout=timeout)
+            except Exception as e:
+                # Handle consumer errors (e.g., consumer was closed)
+                if stop_flag and stop_flag():
+                    print("Consumer closed, shutting down...", flush=True)
+                    break
+                print(f"Error polling consumer: {e}", flush=True)
+                # If consumer is closed, break the loop
+                try:
+                    # Try to check if consumer is still valid
+                    consumer.list_topics(timeout=0.1)
+                except Exception as check_error:
+                    print(f"Consumer is no longer valid: {check_error}, exiting...", flush=True)
+                    break
+                # Continue polling if consumer is still valid
+                continue
             
             if msg is None:
                 continue
@@ -133,5 +172,12 @@ def run_consumer(
     
     except KeyboardInterrupt:
         print("\nShutting down consumer...", flush=True)
+    except Exception as e:
+        print(f"Unexpected error in consumer loop: {e}", flush=True)
+        import traceback
+        traceback.print_exc()
     finally:
-        consumer.close()
+        try:
+            consumer.close()
+        except Exception as e:
+            print(f"Error closing consumer: {e}", flush=True)

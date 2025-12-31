@@ -22,3 +22,4 @@ psql -h postgres -U postgres -d conduktor -c "
 
 echo "Conduktor cluster configured with bootstrap_servers: kafka:29092"
 
+

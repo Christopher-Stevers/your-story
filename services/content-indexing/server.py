@@ -13,10 +13,13 @@ from pathlib import Path
 import uuid
 import os
 import time
+import sys
 from typing import Optional, List
 import asyncio
 import threading
 from shared.utils import load_env
+
+load_env()
 from shared.db import init_db
 from shared.kafka import send_indexing_job, get_consumer, run_consumer
 from db_client import save_video, save_image, get_clips as query_clips
@@ -26,7 +29,6 @@ from zip_handler import extract_zip, is_zip_file
 from kafka_consumer import process_message
 
 # Load environment variables
-load_env()
 
 # Configuration
 TMP_DIR = Path("tmp")
@@ -48,21 +50,81 @@ _consumer_instance = None
 def _consumer_worker():
     """Worker function that runs the Kafka consumer in a background thread."""
     global _consumer_running, _consumer_instance
-    try:
-        _consumer_instance = get_consumer()
-        _consumer_running = True
-        print("Kafka consumer thread started", flush=True)
-        run_consumer(_consumer_instance, process_message)
-    except Exception as e:
-        print(f"Error in consumer worker: {e}", flush=True)
-        import traceback
-        traceback.print_exc()
-        import sys
-        sys.stdout.flush()
-        sys.stderr.flush()
-    finally:
-        _consumer_running = False
-        print("Kafka consumer thread stopped", flush=True)
+    _consumer_instance = None
+    
+    max_retries = 5
+    retry_delay = 5  # seconds
+    
+    for attempt in range(max_retries):
+        try:
+            # Check if we should stop before retrying (only after first attempt)
+            if attempt > 0 and not _consumer_running:
+                print("Stop flag set, exiting consumer worker", flush=True)
+                break
+                
+            print(f"Initializing Kafka consumer (attempt {attempt + 1}/{max_retries})...", flush=True)
+            _consumer_instance = get_consumer()
+            _consumer_running = True
+            print("Kafka consumer thread started successfully", flush=True)
+            
+            # Create a stop flag function that checks the global flag
+            def should_stop():
+                return not _consumer_running
+            
+            # Run the consumer loop - this will block until stop_flag is True or an error occurs
+            run_consumer(_consumer_instance, process_message, stop_flag=should_stop)
+            
+            # If we get here, the consumer loop exited normally (stop_flag was set)
+            print("Consumer loop exited normally", flush=True)
+            break
+            
+        except KeyboardInterrupt:
+            print("Consumer worker interrupted", flush=True)
+            break
+        except Exception as e:
+            # Log the error but don't crash the main process
+            error_msg = str(e)
+            print(f"Error in consumer worker (attempt {attempt + 1}/{max_retries}): {error_msg}", flush=True, file=sys.stderr)
+            
+            # Clean up failed consumer instance
+            if _consumer_instance:
+                try:
+                    _consumer_instance.close()
+                except Exception:
+                    pass
+                _consumer_instance = None
+            
+            # If this was the last attempt or we should stop, exit
+            if attempt == max_retries - 1:
+                import traceback
+                traceback.print_exc(file=sys.stderr)
+                sys.stderr.flush()
+                print("Max retries reached, giving up on Kafka consumer", flush=True)
+                break
+            
+            # Check if we should stop before retrying
+            if not _consumer_running:
+                print("Stop flag set, exiting consumer worker", flush=True)
+                break
+            
+            # Wait before retrying
+            print(f"Retrying in {retry_delay} seconds...", flush=True)
+            import time
+            for _ in range(retry_delay):
+                if not _consumer_running:
+                    break
+                time.sleep(1)
+    
+    # Final cleanup
+    if _consumer_instance:
+        try:
+            _consumer_instance.close()
+        except Exception as e:
+            print(f"Error closing consumer in cleanup: {e}", flush=True)
+    
+    _consumer_running = False
+    _consumer_instance = None
+    print("Kafka consumer thread stopped", flush=True)
 
 def start_kafka_consumer():
     """Start the Kafka consumer in a background thread."""

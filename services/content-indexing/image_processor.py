@@ -8,7 +8,7 @@ This module handles:
 """
 from pathlib import Path
 import uuid
-from typing import Dict
+from typing import Dict, Optional
 from image_utils import convert_to_webp, extract_image_metadata
 from video_processor import generate_description
 
@@ -35,6 +35,69 @@ except ImportError:
     OPENAI_AVAILABLE = False
     print("Warning: openai not available. Description generation will use fallback.")
 
+# Global model cache to avoid reloading on every call
+_yolo_model: Optional[YOLO] = None
+_yolo_model_loading = False
+
+def _get_yolo_model():
+    """
+    Get or load the YOLO model (cached for reuse).
+    
+    Returns:
+        YOLO model instance or None if loading fails
+    """
+    global _yolo_model, _yolo_model_loading
+    
+    if _yolo_model is not None:
+        return _yolo_model
+    
+    if not YOLO_AVAILABLE:
+        return None
+    
+    # Prevent multiple simultaneous loads
+    if _yolo_model_loading:
+        print("Warning: YOLO model is already being loaded, waiting...", flush=True)
+        import time
+        timeout = 30  # 30 second timeout
+        start = time.time()
+        while _yolo_model is None and (time.time() - start) < timeout:
+            time.sleep(0.5)
+        return _yolo_model
+    
+    _yolo_model_loading = True
+    try:
+        print("Loading YOLO model (this may take a moment on first run)...", flush=True)
+        
+        # Try to load the model - this will auto-download if needed
+        model = YOLO(r'C:\Users\chris\.ultralytics\weights\yolov8n.pt')
+        
+        # Verify model loaded successfully
+        if model is None:
+            raise Exception("Model object is None after loading")
+        
+        print("YOLO model loaded successfully", flush=True)
+        _yolo_model = model
+        return model
+        
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Error loading YOLO model: {error_msg}", flush=True)
+        
+        # Check for common issues
+        if "download" in error_msg.lower() or "network" in error_msg.lower() or "connection" in error_msg.lower():
+            print("Hint: Model download failed. Check your internet connection or download manually.", flush=True)
+        elif "permission" in error_msg.lower() or "access" in error_msg.lower():
+            print("Hint: Permission error. Check write permissions for model cache directory.", flush=True)
+        elif "memory" in error_msg.lower() or "cuda" in error_msg.lower():
+            print("Hint: Memory or CUDA error. Try using CPU mode or reduce batch size.", flush=True)
+        
+        import traceback
+        traceback.print_exc()
+        _yolo_model = None
+        return None
+    finally:
+        _yolo_model_loading = False
+
 
 def extract_objects_from_image(image_path: str) -> list:
     """
@@ -53,13 +116,17 @@ def extract_objects_from_image(image_path: str) -> list:
         return []
     
     try:
-        # Load YOLO model
-        model = YOLO('yolov8n.pt')
+        # Get cached model (loads on first call)
+        model = _get_yolo_model()
+        if model is None:
+            print("Warning: Could not load YOLO model, skipping object detection", flush=True)
+            return []
         
         # Read image
+        print(f"Reading image: {image_path}", flush=True)
         img = cv2.imread(image_path)
         if img is None:
-            print(f"Warning: Could not read image {image_path}")
+            print(f"Warning: Could not read image {image_path}", flush=True)
             return []
         
         # Run object detection
@@ -80,7 +147,9 @@ def extract_objects_from_image(image_path: str) -> list:
         return top_objects
     
     except Exception as e:
-        print(f"Error extracting objects from image: {e}")
+        print(f"Error extracting objects from image: {e}", flush=True)
+        import traceback
+        traceback.print_exc()
         return []
 
 

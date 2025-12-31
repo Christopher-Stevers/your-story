@@ -44,9 +44,74 @@ except ImportError:
 try:
     import openai
     OPENAI_AVAILABLE = True
+    print("OpenAI available")
 except ImportError:
     OPENAI_AVAILABLE = False
     print("Warning: openai not available. Description generation will use fallback.")
+
+# Global model cache to avoid reloading on every call
+_yolo_model: Optional[YOLO] = None
+_yolo_model_loading = False
+
+def _get_yolo_model():
+    """
+    Get or load the YOLO model (cached for reuse).
+    
+    Returns:
+        YOLO model instance or None if loading fails
+    """
+    global _yolo_model, _yolo_model_loading
+    
+    if _yolo_model is not None:
+        return _yolo_model
+    
+    if not YOLO_AVAILABLE:
+        return None
+    
+    # Prevent multiple simultaneous loads
+    if _yolo_model_loading:
+        print("Warning: YOLO model is already being loaded, waiting...", flush=True)
+        import time
+        timeout = 30  # 30 second timeout
+        start = time.time()
+        while _yolo_model is None and (time.time() - start) < timeout:
+            time.sleep(0.5)
+        return _yolo_model
+    
+    _yolo_model_loading = True
+    try:
+        print("Loading YOLO model (this may take a moment on first run)...", flush=True)
+        
+        # Try to load the model - this will auto-download if needed
+       
+        model = YOLO(r'C:\Users\chris\.ultralytics\weights\yolov8n.pt')
+        
+        # Verify model loaded successfully
+        if model is None:
+            raise Exception("Model object is None after loading")
+        
+        print("YOLO model loaded successfully", flush=True)
+        _yolo_model = model
+        return model
+        
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Error loading YOLO model: {error_msg}", flush=True)
+        
+        # Check for common issues
+        if "download" in error_msg.lower() or "network" in error_msg.lower() or "connection" in error_msg.lower():
+            print("Hint: Model download failed. Check your internet connection or download manually.", flush=True)
+        elif "permission" in error_msg.lower() or "access" in error_msg.lower():
+            print("Hint: Permission error. Check write permissions for model cache directory.", flush=True)
+        elif "memory" in error_msg.lower() or "cuda" in error_msg.lower():
+            print("Hint: Memory or CUDA error. Try using CPU mode or reduce batch size.", flush=True)
+        
+        import traceback
+        traceback.print_exc()
+        _yolo_model = None
+        return None
+    finally:
+        _yolo_model_loading = False
 
 def process_video(file_path: str, user_id: str, video_id: str) -> List[Dict]:
     """
@@ -79,8 +144,9 @@ def process_video(file_path: str, user_id: str, video_id: str) -> List[Dict]:
     thumbnails_dir.mkdir(parents=True, exist_ok=True)
     
     # Step 1: Detect scenes
+    print("Detecting scenes")
     scenes = detect_scenes(file_path)
-    
+    print("Scenes detected", len(scenes))
     # Step 2: Fallback to uniform clips if no scenes detected
     if not scenes:
         print("No scenes detected, using uniform time slicing")
@@ -104,8 +170,10 @@ def process_video(file_path: str, user_id: str, video_id: str) -> List[Dict]:
             # Extract clip file
             clip_filename = f"{clip_id}.mp4"
             clip_path = clips_dir / clip_filename
+            print("Extracting clip from ", clip_path)
             
             extract_clip(file_path, start_ms, end_ms, str(clip_path))
+            print("Extracting objs from clip from object")
             
             # Extract objects
             objects = extract_objects(str(clip_path), 0, end_ms - start_ms)
@@ -188,6 +256,7 @@ def detect_scenes(video_path: str) -> List[Dict]:
                 "start_ms": start_ms,
                 "end_ms": end_ms
             })
+            print("Checking out one scene: {i} {start_ms} - {end_ms}")
         
         return scenes
     
@@ -260,8 +329,11 @@ def extract_objects(video_path: str, start_ms: int, end_ms: int) -> List[str]:
         return []
     
     try:
-        # Load YOLO model
-        model = YOLO('yolov8n.pt')
+        # Get cached model (loads on first call)
+        model = _get_yolo_model()
+        if model is None:
+            print("Warning: Could not load YOLO model, skipping object detection", flush=True)
+            return []
         
         # Open video
         cap = cv2.VideoCapture(video_path)
@@ -307,7 +379,9 @@ def extract_objects(video_path: str, start_ms: int, end_ms: int) -> List[str]:
         return top_objects
     
     except Exception as e:
-        print(f"Error extracting objects: {e}")
+        print(f"Error extracting objects: {e}", flush=True)
+        import traceback
+        traceback.print_exc()
         return []
 
 # Note: Action recognition and audio classification are optional features
@@ -326,6 +400,8 @@ def generate_description(objects: List[str], actions: Optional[List[str]] = None
     Returns:
         Deterministic description optimized for semantic search
     """
+    print("generating description")
+    print("objects", len(objects))
     if not objects:
         return "A video clip."
     
@@ -339,8 +415,8 @@ def generate_description(objects: List[str], actions: Optional[List[str]] = None
             client = openai.OpenAI()
             
             prompt = f"""Given these visual objects: [{objects_str}]
-Given these actions: [{actions_str}]
-Describe this clip in 1 sentence. Avoid imagination; only use the provided elements. Be specific and concise."""
+
+Describe what is happening in the clip in 1 sentence. Avoid imagination; only use the provided elements. Be specific and concise."""
 
             response = client.chat.completions.create(
                 model="gpt-3.5-turbo",
@@ -434,7 +510,7 @@ def generate_thumbnail(video_path: str, timestamp_ms: int, output_path: str) -> 
             capture_output=True,
             text=True,
             check=True,
-            timeout=10
+            timeout=100
         )
         
         if Path(output_path).exists():
