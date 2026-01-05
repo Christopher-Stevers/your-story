@@ -6,7 +6,7 @@ the database schema. It uses environment variables for configuration.
 
 Environment Variables:
     POSTGRES_HOST: Database host (default: localhost)
-    POSTGRES_PORT: Database port (default: 5432)
+    POSTGRES_PORT: Database port (default: 5433)
     POSTGRES_DB: Database name (default: content_indexing)
     POSTGRES_USER: Database user (default: postgres)
     POSTGRES_PASSWORD: Database password (default: postgres)
@@ -29,7 +29,7 @@ load_env()
 
 # Database configuration
 DB_HOST = os.getenv("POSTGRES_HOST", "localhost")
-DB_PORT = os.getenv("POSTGRES_PORT", "5432")
+DB_PORT = os.getenv("POSTGRES_PORT", "5433")
 DB_NAME = os.getenv("POSTGRES_DB", "content_indexing")
 DB_USER = os.getenv("POSTGRES_USER", "postgres")
 DB_PASSWORD = os.getenv("POSTGRES_PASSWORD", "postgres")

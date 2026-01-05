@@ -1,0 +1,21 @@
+organization:
+  name: demo
+
+admin:
+  email: admin@company.io
+  password: admin
+
+database:
+  url: conduktor-postgres://conduktor:change_me@host:5432/conduktor
+  # OR in a decomposed way
+  # host: "host"
+  # port: 5432
+  # name: "conduktor"
+  # username: "conduktor"
+  # password: "change_me"
+  # connection_timeout: 30 # in seconds
+
+auth:
+  local-users:
+    - email: user@conduktor.io
+      password: user

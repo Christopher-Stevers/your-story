@@ -9,7 +9,7 @@ import schedule
 import time
 import threading
 from typing import Dict, List, Optional
-from database import get_businesses_by_user, save_video_plan
+from database import get_all_businesses, save_video_plan
 from planner import generate_video_plan
 
 # Global scheduler thread
@@ -38,61 +38,53 @@ def run_cron_planning() -> Dict:
     try:
         cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         
-        # Get all businesses (grouped by user_id)
-        cursor.execute("""
-            SELECT DISTINCT user_id FROM businesses
-        """)
-        user_ids = [row['user_id'] for row in cursor.fetchall()]
+        # Get all businesses
+        businesses = get_all_businesses(limit=100)
         
         plans_generated = 0
         businesses_processed = 0
         
-        for user_id in user_ids:
-            businesses = get_businesses_by_user(str(user_id), limit=100)
-            
-            for business in businesses:
-                try:
-                    business_id = str(business['business_id'])
-                    
-                    # Check if there's already a recent plan for this business
-                    # (to avoid generating too many plans)
-                    cursor.execute("""
-                        SELECT COUNT(*) as count FROM video_plans
-                        WHERE business_id = %s 
-                        AND plan_type = 'cron'
-                        AND created_at > NOW() - INTERVAL '7 days'
-                    """, (business_id,))
-                    recent_plans = cursor.fetchone()['count']
-                    
-                    # Only generate if no recent plan exists
-                    if recent_plans == 0:
-                        print(f"Generating plan for business: {business.get('business_name')}")
-                        
-                        # Generate plan
-                        plan_json = generate_video_plan(
-                            business_id=business_id,
-                            user_id=str(user_id),
-                            video_aims=business.get('video_aims')
-                        )
-                        
-                        # Save plan
-                        save_video_plan(
-                            business_id=business_id,
-                            user_id=str(user_id),
-                            plan_type='cron',
-                            plan_json=plan_json,
-                            target_duration_seconds=plan_json.get('target_duration_seconds'),
-                            video_count=plan_json.get('video_count'),
-                            status='pending'
-                        )
-                        
-                        plans_generated += 1
-                    
-                    businesses_processed += 1
+        for business in businesses:
+            try:
+                business_id = str(business['business_id'])
                 
-                except Exception as e:
-                    print(f"Error processing business {business.get('business_id')}: {e}")
-                    continue
+                # Check if there's already a recent plan for this business
+                # (to avoid generating too many plans)
+                cursor.execute("""
+                    SELECT COUNT(*) as count FROM video_plans
+                    WHERE business_id = %s 
+                    AND plan_type = 'cron'
+                    AND created_at > NOW() - INTERVAL '7 days'
+                """, (business_id,))
+                recent_plans = cursor.fetchone()['count']
+                
+                # Only generate if no recent plan exists
+                if recent_plans == 0:
+                    print(f"Generating plan for business: {business.get('business_name')}")
+                    
+                    # Generate plan
+                    plan_json = generate_video_plan(
+                        business_id=business_id,
+                        video_aims=business.get('video_aims')
+                    )
+                    
+                    # Save plan
+                    save_video_plan(
+                        business_id=business_id,
+                        plan_type='cron',
+                        plan_json=plan_json,
+                        target_duration_seconds=plan_json.get('target_duration_seconds'),
+                        video_count=plan_json.get('video_count'),
+                        status='pending'
+                    )
+                    
+                    plans_generated += 1
+                
+                businesses_processed += 1
+            
+            except Exception as e:
+                print(f"Error processing business {business.get('business_id')}: {e}")
+                continue
         
         print(f"Cron planning job completed: {plans_generated} plans generated, {businesses_processed} businesses processed")
         

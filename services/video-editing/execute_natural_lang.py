@@ -74,7 +74,7 @@ async def execute_chat_request(
             "Please set it in your .env file (OPENAI_API_KEY=your-key) or as a system environment variable."
         )
     
-    print(f"\n✓ OpenAI API key loaded (length: {len(api_key)} characters)")
+   
     openai_client = OpenAI(api_key=api_key)
     
     # Get MCP client and session ID from app state

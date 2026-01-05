@@ -9,11 +9,18 @@ python-multipart==0.0.20
 python-dotenv==1.2.1
 
 # Database (for shared/db)
-psycopg2-binary==2.9.9
+# Updated to support Python 3.13
+psycopg2-binary>=2.9.9
 
 # Kafka (for shared/kafka)
-confluent-kafka==2.3.0
+# Note: confluent-kafka requires librdkafka which is complex on Windows
+# Consider using kafka-python as an alternative if confluent-kafka fails
+confluent-kafka>=2.3.0
 
 # OpenAI (for video-editing service)
-openai==1.12.0
+# Updated to latest version with Responses API support
+openai>=2.14.0
+
+# Google Gemini API (alternative to OpenAI for testing)
+google-generativeai>=0.8.0
 

@@ -11,6 +11,7 @@ import sys
 from shared.kafka import get_consumer, run_consumer
 from video_processor import process_video
 from image_processor import process_image
+from constants import consumer_count
 
 def process_message(message_data: dict) -> bool:
     """
@@ -77,10 +78,15 @@ def process_message(message_data: dict) -> bool:
 def main():
     """Main entry point for the consumer worker"""
     # Get consumer with default topic and group
-    consumer = get_consumer()
-    
-    # Run the consumer loop
-    run_consumer(consumer, process_message)
+    for i in range(consumer_count):
+        print(f"Getting consumer {i}")
+        consumer = get_consumer()
+        print(f"Consumer {i} created")
+        run_consumer(consumer, process_message)
+        print(f"Consumer {i} run")
+        consumer.close()
+        print(f"Consumer {i} closed")
+
 
 if __name__ == "__main__":
     main()

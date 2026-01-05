@@ -6,7 +6,6 @@ Extends the base database schema with businesses and video_plans tables.
 from psycopg2.extras import RealDictCursor
 from shared.db import get_db_connection, init_db as init_base_db
 from typing import Optional, Dict, List
-import uuid
 
 
 def init_planning_schema():
@@ -30,7 +29,6 @@ def init_planning_schema():
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS businesses (
                 business_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                user_id UUID NOT NULL,
                 business_name TEXT NOT NULL,
                 business_type TEXT,
                 description TEXT NOT NULL,
@@ -48,8 +46,7 @@ def init_planning_schema():
             CREATE TABLE IF NOT EXISTS video_plans (
                 plan_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                 business_id UUID NOT NULL,
-                user_id UUID NOT NULL,
-                plan_type TEXT NOT NULL,  -- 'one_off' or 'cron'
+                plan_type TEXT NOT NULL,  -- 'one_off', 'cron', or 'manual'
                 status TEXT NOT NULL DEFAULT 'pending',  -- 'pending', 'approved', 'executing', 'completed', 'failed'
                 
                 -- Plan content (JSON structure)
@@ -68,18 +65,8 @@ def init_planning_schema():
         
         # Create indexes
         cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_businesses_user_id 
-            ON businesses(user_id)
-        """)
-        
-        cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_video_plans_business_id 
             ON video_plans(business_id)
-        """)
-        
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_video_plans_user_id 
-            ON video_plans(user_id)
         """)
         
         cursor.execute("""
@@ -104,7 +91,6 @@ def init_planning_schema():
 
 
 def create_or_update_business(
-    user_id: str,
     business_name: str,
     description: str,
     business_type: Optional[str] = None,
@@ -118,7 +104,6 @@ def create_or_update_business(
     Create or update a business record.
     
     Args:
-        user_id: UUID of the user
         business_name: Name of the business
         description: Deep description of the business
         business_type: Type of business (optional)
@@ -147,7 +132,7 @@ def create_or_update_business(
                     brand_values = %s,
                     video_aims = %s,
                     updated_at = NOW()
-                WHERE business_id = %s AND user_id = %s
+                WHERE business_id = %s
                 RETURNING business_id
             """, (
                 business_name,
@@ -157,23 +142,21 @@ def create_or_update_business(
                 key_products_services or [],
                 brand_values or [],
                 video_aims,
-                uuid.UUID(business_id),
-                uuid.UUID(user_id)
+                business_id  # Pass as string, PostgreSQL will convert
             ))
             result = cursor.fetchone()
             if not result:
-                raise ValueError(f"Business {business_id} not found or access denied")
+                raise ValueError(f"Business {business_id} not found")
             business_id = str(result[0])
         else:
             # Create new business
             cursor.execute("""
                 INSERT INTO businesses (
-                    user_id, business_name, business_type, description,
+                    business_name, business_type, description,
                     target_audience, key_products_services, brand_values, video_aims
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s)
                 RETURNING business_id
             """, (
-                uuid.UUID(user_id),
                 business_name,
                 business_type,
                 description,
@@ -195,13 +178,12 @@ def create_or_update_business(
         conn.close()
 
 
-def get_business(business_id: str, user_id: Optional[str] = None) -> Optional[Dict]:
+def get_business(business_id: str) -> Optional[Dict]:
     """
     Get a business record by ID.
     
     Args:
         business_id: UUID of the business
-        user_id: Optional user ID to verify ownership
     
     Returns:
         Dict with business data or None if not found
@@ -210,16 +192,10 @@ def get_business(business_id: str, user_id: Optional[str] = None) -> Optional[Di
     try:
         cursor = conn.cursor(cursor_factory=RealDictCursor)
         
-        if user_id:
-            cursor.execute("""
-                SELECT * FROM businesses 
-                WHERE business_id = %s AND user_id = %s
-            """, (uuid.UUID(business_id), uuid.UUID(user_id)))
-        else:
-            cursor.execute("""
-                SELECT * FROM businesses 
-                WHERE business_id = %s
-            """, (uuid.UUID(business_id),))
+        cursor.execute("""
+            SELECT * FROM businesses 
+            WHERE business_id = %s
+        """, (business_id,))  # Pass as string, PostgreSQL will convert
         
         result = cursor.fetchone()
         if result:
@@ -227,8 +203,6 @@ def get_business(business_id: str, user_id: Optional[str] = None) -> Optional[Di
             # Convert UUID to string
             if 'business_id' in business:
                 business['business_id'] = str(business['business_id'])
-            if 'user_id' in business:
-                business['user_id'] = str(business['user_id'])
             return business
         return None
     
@@ -239,12 +213,11 @@ def get_business(business_id: str, user_id: Optional[str] = None) -> Optional[Di
         conn.close()
 
 
-def get_businesses_by_user(user_id: str, limit: int = 100) -> List[Dict]:
+def get_all_businesses(limit: int = 100) -> List[Dict]:
     """
-    Get all businesses for a user.
+    Get all businesses.
     
     Args:
-        user_id: UUID of the user
         limit: Maximum number of results
     
     Returns:
@@ -256,18 +229,15 @@ def get_businesses_by_user(user_id: str, limit: int = 100) -> List[Dict]:
         
         cursor.execute("""
             SELECT * FROM businesses 
-            WHERE user_id = %s 
             ORDER BY updated_at DESC 
             LIMIT %s
-        """, (uuid.UUID(user_id), limit))
+        """, (limit,))
         
         businesses = [dict(row) for row in cursor.fetchall()]
         # Convert UUIDs to strings
         for business in businesses:
             if 'business_id' in business:
                 business['business_id'] = str(business['business_id'])
-            if 'user_id' in business:
-                business['user_id'] = str(business['user_id'])
         return businesses
     
     except Exception as e:
@@ -277,9 +247,27 @@ def get_businesses_by_user(user_id: str, limit: int = 100) -> List[Dict]:
         conn.close()
 
 
+def get_businesses_by_user(user_id: Optional[str], limit: int = 100) -> List[Dict]:
+    """
+    Get businesses by user ID.
+    
+    Note: In single-tenant systems, user_id may be None.
+    This function returns all businesses if user_id is None.
+    
+    Args:
+        user_id: User ID (optional, can be None for single-tenant)
+        limit: Maximum number of results
+    
+    Returns:
+        List of business dictionaries
+    """
+    # Since this is a single-tenant system, we just return all businesses
+    # In a multi-tenant system, you would filter by user_id
+    return get_all_businesses(limit=limit)
+
+
 def save_video_plan(
     business_id: str,
-    user_id: str,
     plan_type: str,
     plan_json: Dict,
     target_duration_seconds: Optional[int] = None,
@@ -291,8 +279,7 @@ def save_video_plan(
     
     Args:
         business_id: UUID of the business
-        user_id: UUID of the user
-        plan_type: Type of plan ('one_off' or 'cron')
+        plan_type: Type of plan ('one_off', 'cron', or 'manual')
         plan_json: JSON structure containing the plan details
         target_duration_seconds: Target duration in seconds (optional)
         video_count: Number of videos in plan (optional)
@@ -309,13 +296,12 @@ def save_video_plan(
         
         cursor.execute("""
             INSERT INTO video_plans (
-                business_id, user_id, plan_type, status,
+                business_id, plan_type, status,
                 plan_json, target_duration_seconds, video_count
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s)
             RETURNING plan_id
         """, (
-            uuid.UUID(business_id),
-            uuid.UUID(user_id),
+            business_id,  # Pass as string, PostgreSQL will convert
             plan_type,
             status,
             json.dumps(plan_json),
@@ -335,13 +321,12 @@ def save_video_plan(
         conn.close()
 
 
-def get_video_plan(plan_id: str, user_id: Optional[str] = None) -> Optional[Dict]:
+def get_video_plan(plan_id: str) -> Optional[Dict]:
     """
     Get a video plan by ID.
     
     Args:
         plan_id: UUID of the plan
-        user_id: Optional user ID to verify ownership
     
     Returns:
         Dict with plan data or None if not found
@@ -352,16 +337,10 @@ def get_video_plan(plan_id: str, user_id: Optional[str] = None) -> Optional[Dict
     try:
         cursor = conn.cursor(cursor_factory=RealDictCursor)
         
-        if user_id:
-            cursor.execute("""
-                SELECT * FROM video_plans 
-                WHERE plan_id = %s AND user_id = %s
-            """, (uuid.UUID(plan_id), uuid.UUID(user_id)))
-        else:
-            cursor.execute("""
-                SELECT * FROM video_plans 
-                WHERE plan_id = %s
-            """, (uuid.UUID(plan_id),))
+        cursor.execute("""
+            SELECT * FROM video_plans 
+            WHERE plan_id = %s
+        """, (plan_id,))  # Pass as string, PostgreSQL will convert
         
         result = cursor.fetchone()
         if result:
@@ -371,8 +350,6 @@ def get_video_plan(plan_id: str, user_id: Optional[str] = None) -> Optional[Dict
                 plan['plan_id'] = str(plan['plan_id'])
             if 'business_id' in plan:
                 plan['business_id'] = str(plan['business_id'])
-            if 'user_id' in plan:
-                plan['user_id'] = str(plan['user_id'])
             # Parse JSONB field
             if isinstance(plan.get('plan_json'), str):
                 plan['plan_json'] = json.loads(plan['plan_json'])
@@ -416,8 +393,6 @@ def get_pending_plans(limit: int = 100) -> List[Dict]:
                 plan['plan_id'] = str(plan['plan_id'])
             if 'business_id' in plan:
                 plan['business_id'] = str(plan['business_id'])
-            if 'user_id' in plan:
-                plan['user_id'] = str(plan['user_id'])
             if isinstance(plan.get('plan_json'), str):
                 plan['plan_json'] = json.loads(plan['plan_json'])
         return plans
@@ -453,13 +428,13 @@ def update_plan_status(plan_id: str, status: str) -> bool:
                 UPDATE video_plans 
                 SET status = %s, updated_at = NOW(), executed_at = NOW()
                 WHERE plan_id = %s
-            """, (status, uuid.UUID(plan_id)))
+            """, (status, plan_id))  # Pass as string, PostgreSQL will convert
         else:
             cursor.execute("""
                 UPDATE video_plans 
                 SET status = %s, updated_at = NOW()
                 WHERE plan_id = %s
-            """, (status, uuid.UUID(plan_id)))
+            """, (status, plan_id))  # Pass as string, PostgreSQL will convert
         
         conn.commit()
         return cursor.rowcount > 0

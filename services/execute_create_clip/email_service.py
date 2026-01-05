@@ -33,25 +33,25 @@ async def send_video_email(
     Returns:
         bool: True if email sent successfully, False otherwise
     """
+    # #region agent log
+    with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+        import json
+        f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"A","location":"email_service.py:38","message":"send_video_email entry","data":{"to_email":to_email,"video_path":video_path},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+    # #endregion
+    
     # Get SMTP configuration from environment
+    # Use defaults matching send_error_email for consistency
     smtp_host = os.getenv("SMTP_HOST", "mail.privateemail.com")
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_user = os.getenv("SMTP_USER")
     smtp_password = os.getenv("SMTP_PASSWORD")
     smtp_from = os.getenv("SMTP_FROM", smtp_user)
     
-    # Determine if we should use SSL (port 465) or TLS (port 587)
-    # Default to TLS for port 587, SSL for port 465
-    use_ssl = os.getenv("SMTP_USE_SSL", "").lower() == "true"
-    use_tls = os.getenv("SMTP_USE_TLS", "").lower() != "false"  # Default True unless explicitly False
-    
-    # Auto-detect based on port if not explicitly set
-    if not use_ssl and smtp_port == 465:
-        use_ssl = True
-        use_tls = False
-    elif smtp_port == 587 and os.getenv("SMTP_USE_SSL", "").lower() != "true":
-        use_tls = True
-        use_ssl = False
+    # #region agent log
+    with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+        import json
+        f.write(json.dumps({"sessionId":"debug-session","runId":"post-fix","hypothesisId":"A","location":"email_service.py:50","message":"SMTP config loaded","data":{"smtp_host":smtp_host,"smtp_port":smtp_port,"has_user":bool(smtp_user),"has_password":bool(smtp_password)},"timestamp":int(__import__('time').time()*1000)}) + '\n')
+    # #endregion
     
     if not smtp_user or not smtp_password:
         raise ValueError(
@@ -91,21 +91,45 @@ async def send_video_email(
             message["Subject"] = subject
             message.attach(MIMEText(body, "plain"))
     
-    # Send email
+    # Send email - simplest approach, let aiosmtplib handle TLS/SSL automatically
     try:
+        # #region agent log
+        import json, time
+        try:
+            with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+                f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"SMTP","location":"email_service.py:99","message":"Before SMTP send","data":{"port":smtp_port,"host":smtp_host},"timestamp":int(time.time()*1000)}) + '\n')
+        except: pass
+        # #endregion
+        
+        # Use aiosmtplib.send() - it automatically handles TLS/SSL based on port
         await aiosmtplib.send(
             message,
             hostname=smtp_host,
             port=smtp_port,
             username=smtp_user,
             password=smtp_password,
-            use_tls=use_tls,
-            use_ssl=use_ssl,
         )
+    
+        # #region agent log
+        try:
+            with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+                f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"SMTP","location":"email_service.py:135","message":"Email sent successfully","data":{"to_email":to_email},"timestamp":int(time.time()*1000)}) + '\n')
+        except: pass
+        # #endregion
+        
         print(f"Email sent successfully to {to_email}")
         return True
     except Exception as e:
+        # #region agent log
+        try:
+            with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+                f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"SMTP","location":"email_service.py:140","message":"SMTP error","data":{"error":str(e),"error_type":type(e).__name__,"port":smtp_port},"timestamp":int(time.time()*1000)}) + '\n')
+        except: pass
+        # #endregion
+        
         print(f"Error sending email: {e}")
+        import traceback
+        traceback.print_exc()
         raise
 
 
@@ -132,18 +156,6 @@ async def send_error_email(
     smtp_password = os.getenv("SMTP_PASSWORD")
     smtp_from = os.getenv("SMTP_FROM", smtp_user)
     
-    # Determine if we should use SSL (port 465) or TLS (port 587)
-    use_ssl = os.getenv("SMTP_USE_SSL", "").lower() == "true"
-    use_tls = os.getenv("SMTP_USE_TLS", "").lower() != "false"
-    
-    # Auto-detect based on port if not explicitly set
-    if not use_ssl and smtp_port == 465:
-        use_ssl = True
-        use_tls = False
-    elif smtp_port == 587 and os.getenv("SMTP_USE_SSL", "").lower() != "true":
-        use_tls = True
-        use_ssl = False
-    
     if not smtp_user or not smtp_password:
         raise ValueError(
             "SMTP_USER and SMTP_PASSWORD environment variables must be set. "
@@ -159,20 +171,44 @@ async def send_error_email(
     message["Subject"] = subject
     message.attach(MIMEText(body, "plain"))
     
-    # Send email
+    # Send email - simplest approach, let aiosmtplib handle TLS/SSL automatically
     try:
+        # #region agent log
+        import json, time
+        try:
+            with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+                f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"SMTP","location":"email_service.py:176","message":"Before SMTP send (error email)","data":{"port":smtp_port,"host":smtp_host},"timestamp":int(time.time()*1000)}) + '\n')
+        except: pass
+        # #endregion
+        
+        # Use aiosmtplib.send() - it automatically handles TLS/SSL based on port
         await aiosmtplib.send(
             message,
             hostname=smtp_host,
             port=smtp_port,
             username=smtp_user,
             password=smtp_password,
-            use_tls=use_tls,
-            use_ssl=use_ssl,
         )
+        
+        # #region agent log
+        try:
+            with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+                f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"SMTP","location":"email_service.py:212","message":"Error email sent successfully","data":{"to_email":to_email},"timestamp":int(time.time()*1000)}) + '\n')
+        except: pass
+        # #endregion
+        
         print(f"Error email sent successfully to {to_email}")
         return True
     except Exception as e:
+        # #region agent log
+        try:
+            with open(r'd:\Chris\Startups\your-story\.cursor\debug.log', 'a') as f:
+                f.write(json.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"SMTP","location":"email_service.py:217","message":"SMTP error (error email)","data":{"error":str(e),"error_type":type(e).__name__,"port":smtp_port},"timestamp":int(time.time()*1000)}) + '\n')
+        except: pass
+        # #endregion
+        
         print(f"Error sending error email: {e}")
+        import traceback
+        traceback.print_exc()
         raise
 

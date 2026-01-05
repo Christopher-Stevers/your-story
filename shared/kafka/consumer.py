@@ -71,7 +71,6 @@ def get_consumer(
             # Add timeout to prevent hanging
             'session.timeout.ms': 10000,
             'request.timeout.ms': 5000,
-            "max.poll.interval.ms": 600000,
         })
         
         consumer.subscribe([topic])

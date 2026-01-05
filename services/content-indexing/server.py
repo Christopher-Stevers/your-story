@@ -14,6 +14,7 @@ import uuid
 import os
 import time
 import sys
+import traceback
 from typing import Optional, List
 import asyncio
 import threading
@@ -27,7 +28,7 @@ from video_utils import convert_to_mp4, extract_video_metadata
 from image_utils import convert_to_webp, extract_image_metadata, is_image_file, is_video_file
 from zip_handler import extract_zip, is_zip_file
 from kafka_consumer import process_message
-
+from constants import consumer_count
 # Load environment variables
 
 # Configuration
@@ -72,8 +73,35 @@ def _consumer_worker():
                 return not _consumer_running
             
             # Run the consumer loop - this will block until stop_flag is True or an error occurs
-            run_consumer(_consumer_instance, process_message, stop_flag=should_stop)
+
+            # Start multiple consumers in separate threads/processes equal to consumer_count
+            consumer_threads = []
+
+            def run_single_consumer(idx):
+                try:
+                    print(f"Running consumer {idx}", flush=True)
+                    consumer = get_consumer()
+                    print(f"Consumer {idx} created successfully", flush=True)
+                    run_consumer(consumer, process_message, stop_flag=should_stop)
+                    print(f"Consumer {idx} exited normally", flush=True)
+                except Exception as e:
+                    print(f"Error in consumer {idx}: {e}", flush=True)
+                    traceback.print_exc()
+                    sys.stderr.flush()
+
+            print(f"Starting {consumer_count} consumer threads...", flush=True)
+            for _i in range(consumer_count):
+                t = threading.Thread(target=run_single_consumer, args=(_i,), daemon=True)
+                consumer_threads.append(t)
+                t.start()
+                # Small delay to ensure thread starts and prints before next one
+                time.sleep(0.01)
             
+            print(f"All {consumer_count} consumer threads started. Waiting for them to finish...", flush=True)
+            
+            # Wait for all threads to finish
+            for t in consumer_threads:
+                t.join()
             # If we get here, the consumer loop exited normally (stop_flag was set)
             print("Consumer loop exited normally", flush=True)
             break
@@ -207,7 +235,7 @@ async def home():
 @app.get("/health")
 async def health():
     """Health check endpoint"""
-    return {"status": "healthy"}
+    return {"status": "overweight"}
 
 async def process_single_file(
     file_path: Path,
