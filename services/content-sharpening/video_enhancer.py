@@ -21,13 +21,29 @@ from PIL import Image
 import json
 
 # Optional imports for advanced features
+# #region agent log
+import json
+_log_path = r"d:\Chris\Startups\your-story\.cursor\debug.log"
+def _log_debug(session_id, run_id, hypothesis_id, location, message, data):
+    try:
+        with open(_log_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"sessionId": session_id, "runId": run_id, "hypothesisId": hypothesis_id, "location": location, "message": message, "data": data, "timestamp": __import__("time").time() * 1000}) + "\n")
+    except: pass
+# #endregion
 try:
     from realesrgan import RealESRGANer
     from realesrgan.archs.srvgg_arch import SRVGGNetCompact
     REALESRGAN_AVAILABLE = True
-except ImportError:
+    _log_debug("debug-session", "run1", "A", "video_enhancer.py:27", "Real-ESRGAN import succeeded", {"available": True})
+except ImportError as e:
     REALESRGAN_AVAILABLE = False
+    _log_debug("debug-session", "run1", "A", "video_enhancer.py:30", "Real-ESRGAN import failed", {"error": str(e), "error_type": type(e).__name__})
     print("Warning: Real-ESRGAN not available. Super-resolution will use OpenCV upscaling.")
+    print("  Installation note: Real-ESRGAN packages may have build issues on Windows with Python 3.13.")
+    print("  If installation fails, try:")
+    print("    1. Use Python 3.11 or 3.12 instead of 3.13")
+    print("    2. Or use conda: conda install -c conda-forge realesrgan")
+    print("    3. Or install manually from source after fixing build dependencies")
 
 try:
     from openai import OpenAI
@@ -63,6 +79,7 @@ class VideoEnhancer:
             openai_api_key: OpenAI API key (required if use_openai_guidance is True)
         """
         self.enable_super_resolution = enable_super_resolution and REALESRGAN_AVAILABLE
+        _log_debug("debug-session", "run1", "A", "video_enhancer.py:65", "VideoEnhancer.__init__ entry", {"enable_super_resolution_param": enable_super_resolution, "REALESRGAN_AVAILABLE": REALESRGAN_AVAILABLE, "enable_super_resolution_result": self.enable_super_resolution})
         self.enable_color_grading = enable_color_grading
         self.enable_stabilization = enable_stabilization
         self.enable_denoising = enable_denoising
@@ -73,6 +90,7 @@ class VideoEnhancer:
         # Initialize Real-ESRGAN if available
         self.esrgan_model = None
         if self.enable_super_resolution:
+            _log_debug("debug-session", "run1", "B", "video_enhancer.py:76", "Calling _init_realesrgan", {})
             self._init_realesrgan()
         
         # Initialize OpenAI client if needed
@@ -91,32 +109,82 @@ class VideoEnhancer:
     
     def _init_realesrgan(self):
         """Initialize Real-ESRGAN model."""
+        _log_debug("debug-session", "run1", "B", "video_enhancer.py:92", "_init_realesrgan entry", {})
         try:
-            # Use RealESRGAN_x4plus model (good balance of quality and speed)
-            model_path = os.path.join(os.path.expanduser("~"), ".cache", "realesrgan", "RealESRGAN_x4plus.pth")
-            os.makedirs(os.path.dirname(model_path), exist_ok=True)
+            # Try multiple possible model locations
+            MODEL_NAME = "RealESRGAN_x4plus.pth"
+            home_dir = os.path.expanduser("~")
+            _log_debug("debug-session", "run1", "D", "video_enhancer.py:97", "Home directory resolved", {"home_dir": home_dir})
+            possible_paths = [
+                os.path.join(home_dir, ".cache", "realesrgan", MODEL_NAME),
+                os.path.join(home_dir, ".cache", "realesrgan", "realesrgan-general-x4v3.pth"),
+                MODEL_NAME,  # Current directory
+                os.path.join(os.path.dirname(__file__), "models", MODEL_NAME),
+            ]
+            _log_debug("debug-session", "run1", "B", "video_enhancer.py:102", "Checking model paths", {"possible_paths": possible_paths})
             
-            # Download model if not exists (simplified - in production, handle download properly)
-            if not os.path.exists(model_path):
-                print(f"Real-ESRGAN model not found at {model_path}. Using OpenCV upscaling instead.")
+            model_path = None
+            path_exists = {}
+            for path in possible_paths:
+                exists = os.path.exists(path)
+                path_exists[path] = exists
+                if exists:
+                    model_path = path
+                    _log_debug("debug-session", "run1", "B", "video_enhancer.py:107", "Model found", {"path": path})
+                    break
+            _log_debug("debug-session", "run1", "B", "video_enhancer.py:109", "Path check results", {"path_exists": path_exists, "model_path": model_path})
+            
+            if not model_path:
+                _log_debug("debug-session", "run1", "B", "video_enhancer.py:111", "Model not found", {"checked_paths": possible_paths})
+                print("Real-ESRGAN model not found. Please download RealESRGAN_x4plus.pth to one of:")
+                for path in possible_paths:
+                    print(f"  - {path}")
+                print("Download from: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth")
+                print("Using OpenCV upscaling instead.")
                 self.enable_super_resolution = False
                 return
             
-            # Initialize Real-ESRGAN
-            model = SRVGGNetCompact(num_in_ch=3, num_out_ch=3, num_feat=64, 
-                                   num_conv=32, upscale=4, act_type='prelu')
-            self.esrgan_model = RealESRGANer(
-                scale=4,
-                model_path=model_path,
-                model=model,
-                tile=0,
-                tile_pad=10,
-                pre_pad=0,
-                half=False  # Set to True if using CUDA and want faster processing
-            )
-            print("Real-ESRGAN initialized successfully.")
+            # Initialize Real-ESRGAN with the standard x4plus model
+            # Try using the simpler initialization without specifying model architecture
+            _log_debug("debug-session", "run1", "C", "video_enhancer.py:121", "Attempting RealESRGANer initialization", {"model_path": model_path})
+            try:
+                # First try: Use RealESRGANer with automatic model loading
+                self.esrgan_model = RealESRGANer(
+                    scale=4,
+                    model_path=model_path,
+                    tile=0,
+                    tile_pad=10,
+                    pre_pad=0,
+                    half=False  # Set to True if using CUDA and want faster processing
+                )
+                _log_debug("debug-session", "run1", "C", "video_enhancer.py:130", "RealESRGANer init succeeded (auto)", {"model_path": model_path})
+            except Exception as e1:
+                _log_debug("debug-session", "run1", "C", "video_enhancer.py:132", "RealESRGANer init failed (auto), trying fallback", {"error": str(e1), "error_type": type(e1).__name__})
+                # Fallback: Try with explicit model architecture
+                try:
+                    model = SRVGGNetCompact(num_in_ch=3, num_out_ch=3, num_feat=64, 
+                                           num_conv=32, upscale=4, act_type='prelu')
+                    self.esrgan_model = RealESRGANer(
+                        scale=4,
+                        model_path=model_path,
+                        model=model,
+                        tile=0,
+                        tile_pad=10,
+                        pre_pad=0,
+                        half=False
+                    )
+                    _log_debug("debug-session", "run1", "C", "video_enhancer.py:143", "RealESRGANer init succeeded (explicit)", {"model_path": model_path})
+                except Exception as e2:
+                    _log_debug("debug-session", "run1", "C", "video_enhancer.py:145", "RealESRGANer init failed (explicit)", {"error": str(e2), "error_type": type(e2).__name__})
+                    raise e2
+            
+            _log_debug("debug-session", "run1", "B", "video_enhancer.py:147", "_init_realesrgan success", {"model_path": model_path})
+            print(f"Real-ESRGAN initialized successfully with model: {model_path}")
         except Exception as e:
+            _log_debug("debug-session", "run1", "B", "video_enhancer.py:150", "_init_realesrgan exception", {"error": str(e), "error_type": type(e).__name__})
             print(f"Error initializing Real-ESRGAN: {e}. Falling back to OpenCV upscaling.")
+            import traceback
+            traceback.print_exc()
             self.enable_super_resolution = False
     
     def _set_enhancement_params(self):
@@ -196,10 +264,16 @@ class VideoEnhancer:
         Returns:
             Enhanced frame as numpy array
         """
-        # Load frame
-        frame = cv2.imread(frame_path)
-        if frame is None:
-            raise ValueError(f"Failed to load frame: {frame_path}")
+        # Load frame using PIL (preferred over OpenCV)
+        try:
+            pil_img = Image.open(frame_path)
+            # Convert PIL to numpy array (BGR format for OpenCV compatibility)
+            frame = np.array(pil_img.convert('RGB'))[:, :, ::-1]  # RGB to BGR
+        except Exception as e:
+            # Fallback to OpenCV if PIL fails
+            frame = cv2.imread(frame_path)
+            if frame is None:
+                raise ValueError(f"Failed to load frame: {frame_path}")
         
         original_frame = frame.copy()
         
@@ -210,15 +284,16 @@ class VideoEnhancer:
                 # Adjust parameters based on OpenAI analysis
                 pass  # Could adjust enhancement params based on guidance
         
-        # 1. Super-resolution (upscaling)
+        # 1. Super-resolution (upscaling) - Use Real-ESRGAN instead of OpenCV
         if self.enable_super_resolution and self.esrgan_model:
             try:
                 frame = self.esrgan_model.enhance(frame, outscale=4)[0]
             except Exception as e:
-                print(f"Real-ESRGAN enhancement failed: {e}. Using OpenCV upscaling.")
+                print(f"Real-ESRGAN enhancement failed: {e}. Using OpenCV upscaling as fallback.")
                 frame = cv2.resize(frame, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
         elif self.enable_super_resolution:
-            # Fallback to OpenCV upscaling
+            # Only use OpenCV if Real-ESRGAN is not available
+            print("Warning: Real-ESRGAN not available. Using OpenCV upscaling (lower quality).")
             frame = cv2.resize(frame, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
         
         # 2. Color grading
@@ -259,7 +334,7 @@ class VideoEnhancer:
         Get content-aware enhancement guidance from OpenAI Vision API.
         
         Args:
-            frame: Frame as numpy array
+            frame: Frame as numpy array (BGR format)
         
         Returns:
             Guidance dictionary or None
@@ -268,14 +343,24 @@ class VideoEnhancer:
             return None
         
         try:
-            # Convert frame to base64
-            _, buffer = cv2.imencode('.jpg', frame)
+            # Convert frame to base64 using PIL (preferred over OpenCV)
             import base64
-            frame_base64 = base64.b64encode(buffer).decode('utf-8')
+            from io import BytesIO
+            
+            # Convert BGR to RGB for PIL
+            if len(frame.shape) == 3 and frame.shape[2] == 3:
+                pil_frame = Image.fromarray(frame[:, :, ::-1])  # BGR to RGB
+            else:
+                pil_frame = Image.fromarray(frame)
+            
+            # Save to bytes buffer
+            buffer = BytesIO()
+            pil_frame.save(buffer, format='JPEG', quality=95)
+            frame_base64 = base64.b64encode(buffer.getvalue()).decode('utf-8')
             
             # Call OpenAI Vision API
             response = self.openai_client.chat.completions.create(
-                model="gpt-4-vision-preview",
+                model="gpt-4o",
                 messages=[
                     {
                         "role": "user",
@@ -510,7 +595,17 @@ class VideoEnhancer:
                         enhanced_frames_dir, 
                         f"enhanced_frame_{i+1:06d}.png"
                     )
-                    cv2.imwrite(enhanced_frame_path, enhanced_frame)
+                    # Save using PIL (preferred over OpenCV)
+                    try:
+                        # Convert BGR to RGB for PIL
+                        if len(enhanced_frame.shape) == 3 and enhanced_frame.shape[2] == 3:
+                            pil_frame = Image.fromarray(enhanced_frame[:, :, ::-1])  # BGR to RGB
+                        else:
+                            pil_frame = Image.fromarray(enhanced_frame)
+                        pil_frame.save(enhanced_frame_path, 'PNG')
+                    except Exception:
+                        # Fallback to OpenCV if PIL fails
+                        cv2.imwrite(enhanced_frame_path, enhanced_frame)
                     enhanced_frame_paths.append(enhanced_frame_path)
                     
                     if (i + 1) % 10 == 0:

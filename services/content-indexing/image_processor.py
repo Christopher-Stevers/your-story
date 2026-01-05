@@ -29,6 +29,13 @@ except ImportError:
     print("Warning: ultralytics not available. Object detection will be skipped.")
 
 try:
+    from realesrgan import RealESRGANer
+    REALESRGAN_AVAILABLE = True
+except ImportError:
+    REALESRGAN_AVAILABLE = False
+    print("Warning: realesrgan not available. Image upscaling will use OpenCV if needed.")
+
+try:
     import openai
     OPENAI_AVAILABLE = True
 except ImportError:
