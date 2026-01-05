@@ -5,8 +5,7 @@ This service accepts video/audio uploads, converts them to standard formats,
 and sends indexing jobs to Kafka for processing.
 """
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from fastapi.responses import JSONResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -206,10 +205,6 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
-
-# Mount static files directory
-if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 class UploadResponse(BaseModel):
     """Response model for upload endpoint"""
@@ -506,15 +501,6 @@ async def upload_file(
         if temp_upload_path.exists():
             temp_upload_path.unlink()
 
-
-@app.get("/upload")
-async def upload_page():
-    """Serve the HTML upload interface"""
-    upload_html_path = STATIC_DIR / "upload.html"
-    if upload_html_path.exists():
-        return FileResponse(upload_html_path)
-    else:
-        raise HTTPException(status_code=404, detail="Upload page not found")
 
 @app.get("/clips")
 async def get_clips_endpoint(
