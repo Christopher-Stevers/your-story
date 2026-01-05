@@ -21,3 +21,7 @@ torchvision>=0.15.0
 # LLM
 openai>=2.14.0
 
+# Real-ESRGAN for image upscaling (optional, can replace OpenCV for upscaling operations)
+basicsr>=1.4.2
+realesrgan>=0.3.0
+

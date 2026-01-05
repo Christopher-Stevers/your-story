@@ -19,7 +19,7 @@ The Content Sharpening Service provides asynchronous video processing capabiliti
 ### Components
 
 - **`server.py`**: FastAPI application with REST endpoints
-- **`video_enhancer.py`**: Core enhancement engine using OpenCV, Real-ESRGAN, and optional OpenAI guidance
+- **`video_enhancer.py`**: Core enhancement engine using Real-ESRGAN (preferred) and OpenCV (fallback), with optional OpenAI guidance
 - **Job Status**: In-memory dictionary (in production, use Redis or database)
 
 ## Running the Service
@@ -28,8 +28,29 @@ The Content Sharpening Service provides asynchronous video processing capabiliti
 
 - Python 3.8+
 - FFmpeg installed and in PATH
-- (Optional) Real-ESRGAN models for super-resolution
+- (Optional) Real-ESRGAN model for super-resolution (see installation below)
 - (Optional) OpenAI API key for content-aware guidance
+
+### Real-ESRGAN Model Installation
+
+To enable high-quality super-resolution (instead of OpenCV upscaling):
+
+1. Download the model:
+   ```bash
+   # Create directory
+   mkdir -p ~/.cache/realesrgan
+   
+   # Download model (choose one method)
+   # Method 1: Using wget
+   wget https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth -P ~/.cache/realesrgan/
+   
+   # Method 2: Using curl
+   curl -L https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth -o ~/.cache/realesrgan/RealESRGAN_x4plus.pth
+   ```
+
+2. The service will automatically detect and use the model on startup.
+
+**Note**: Without the model, the service will use OpenCV for upscaling (lower quality but still functional).
 
 ### Installation
 
@@ -151,7 +172,7 @@ curl -O "http://localhost:5002/download/{job_id}"
 ## Enhancement Features
 
 ### Super-Resolution
-Upscales video resolution using Real-ESRGAN (if available) or OpenCV fallback. Can upscale by 2x or 4x depending on model availability.
+Upscales video resolution using **Real-ESRGAN** (preferred, high quality) or OpenCV fallback (lower quality). Real-ESRGAN provides superior upscaling quality and is used automatically when the model is available. Can upscale by 4x with Real-ESRGAN or 2x with OpenCV fallback.
 
 ### Color Grading
 Adjusts brightness, contrast, and saturation to improve visual appeal. Intensity varies by `enhancement_level`.
@@ -258,8 +279,15 @@ pytest tests/
 
 ### Super-resolution not working
 - Real-ESRGAN is optional; service falls back to OpenCV upscaling
-- Install Real-ESRGAN models if needed
+- **To use Real-ESRGAN**, download the model file:
+  1. Download `RealESRGAN_x4plus.pth` from: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+  2. Place it in one of these locations:
+     - `~/.cache/realesrgan/RealESRGAN_x4plus.pth` (recommended)
+     - Current directory: `RealESRGAN_x4plus.pth`
+     - `services/content-sharpening/models/RealESRGAN_x4plus.pth`
+  3. The service will automatically detect and use the model
 - Check that models are in expected location
+- If model is not found, the service will use OpenCV upscaling (lower quality)
 
 ### OpenAI guidance not working
 - Verify `OPENAI_API_KEY` environment variable is set

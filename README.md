@@ -243,6 +243,41 @@ python run_all.py --service execute-create-clip
 python run_all.py --service video-editing --port 5002
 ```
 
+### 6. Restart Services Manually
+
+If you need to restart a service manually in a new terminal window, navigate to the project root directory and use these commands:
+
+**Video Editing Service (Port 5000):**
+```cmd
+set PYTHONPATH=%CD% && set PYTHONUNBUFFERED=1 && cd /d %CD% && py -m uvicorn server:app --app-dir "services\video-editing" --host 0.0.0.0 --port 5000 --reload
+```
+
+**Content Indexing Service (Port 5001):**
+```cmd
+set PYTHONPATH=%CD% && set PYTHONUNBUFFERED=1 && cd /d %CD% && py -m uvicorn server:app --app-dir "services\content-indexing" --host 0.0.0.0 --port 5001 --reload
+```
+
+**Content Sharpening Service (Port 5002):**
+```cmd
+set PYTHONPATH=%CD% && set PYTHONUNBUFFERED=1 && cd /d %CD% && py -m uvicorn server:app --app-dir "services\content-sharpening" --host 0.0.0.0 --port 5002 --reload
+```
+
+**Content Planning Service (Port 5003):**
+```cmd
+set PYTHONPATH=%CD% && set PYTHONUNBUFFERED=1 && cd /d %CD% && py -m uvicorn server:app --app-dir "services\content-planning" --host 0.0.0.0 --port 5003 --reload
+```
+
+**Execute Create Clip Service (Port 5004):**
+```cmd
+set PYTHONPATH=%CD% && set PYTHONUNBUFFERED=1 && cd /d %CD% && py -m uvicorn server:app --app-dir "services\execute_create_clip" --host 0.0.0.0 --port 5004 --reload
+```
+
+> **Note:** 
+> - Make sure you're in the project root directory when running these commands
+> - `%CD%` is a Windows environment variable that expands to the current directory
+> - `py` is the Windows Python launcher - if it's not available, use `python` instead
+> - These commands will start the service with hot reload enabled (`--reload` flag)
+
 ## Running Tests
 
 ### Run Tests from Service Root
