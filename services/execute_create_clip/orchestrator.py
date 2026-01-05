@@ -101,6 +101,60 @@ def semantic_search_clips(
     limit: int = 20
 ) -> List[Dict]:
     """
+    Semantic search for video clips using the v2 2-stage retrieval system.
+    
+    This function delegates to semantic_search_clips_v2 for robust retrieval and reranking.
+    Legacy implementation is deprecated and only used as emergency fallback.
+    """
+    try:
+        from shared.clip_search_v2 import semantic_search_clips_v2
+        return semantic_search_clips_v2(
+            required_objects=required_objects,
+            required_actions=required_actions,
+            required_scenes=required_scenes,
+            description=description,
+            target_duration_ms=target_duration_ms,
+            limit=limit
+        )
+    except ImportError as e:
+        print(f"ERROR: Could not import clip_search_v2: {e}")
+        print("Falling back to legacy implementation (deprecated)")
+        import traceback
+        traceback.print_exc()
+        # Emergency fallback only
+        return _semantic_search_clips_legacy(
+            required_objects=required_objects,
+            required_actions=required_actions,
+            required_scenes=required_scenes,
+            description=description,
+            target_duration_ms=target_duration_ms,
+            limit=limit
+        )
+    except Exception as e:
+        print(f"ERROR: clip_search_v2 failed: {e}")
+        print("Falling back to legacy implementation (deprecated)")
+        import traceback
+        traceback.print_exc()
+        # Emergency fallback only
+        return _semantic_search_clips_legacy(
+            required_objects=required_objects,
+            required_actions=required_actions,
+            required_scenes=required_scenes,
+            description=description,
+            target_duration_ms=target_duration_ms,
+            limit=limit
+        )
+
+
+def _semantic_search_clips_legacy(
+    required_objects: Optional[List[str]] = None,
+    required_actions: Optional[List[str]] = None,
+    required_scenes: Optional[List[str]] = None,
+    description: Optional[str] = None,
+    target_duration_ms: Optional[int] = None,
+    limit: int = 20
+) -> List[Dict]:
+    """
     Semantic search for video clips with flexible matching and relevance scoring.
     
     Uses:
